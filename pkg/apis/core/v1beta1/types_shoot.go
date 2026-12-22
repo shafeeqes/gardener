@@ -70,11 +70,10 @@ type ShootSpec struct {
 	Addons *Addons `json:"addons,omitempty" protobuf:"bytes,1,opt,name=addons"` // TODO(timuthy): Drop this field when support for Kubernetes 1.34 is dropped.
 	// CloudProfileName is a name of a CloudProfile object.
 	//
-	// Deprecated: This field will be removed in a future version of Gardener. Use `CloudProfile` instead.
-	// Until Kubernetes v1.33, this field is synced with the `CloudProfile` field.
-	// Starting with Kubernetes v1.34, this field is set to empty string and must not be provided anymore.
+	// Deprecated: This field will be removed in Gardener v1.161. Use `CloudProfile` instead.
+	// This field is always set to empty string and must not be provided anymore.
 	// +optional
-	CloudProfileName *string `json:"cloudProfileName,omitempty" protobuf:"bytes,2,opt,name=cloudProfileName"`
+	CloudProfileName *string `json:"cloudProfileName,omitempty" protobuf:"bytes,2,opt,name=cloudProfileName"` // TODO(shafeeqes): Drop this field in Gardener v1.161.
 	// DNS contains information about the DNS settings of the Shoot.
 	// +optional
 	DNS *DNS `json:"dns,omitempty" protobuf:"bytes,3,opt,name=dns"`

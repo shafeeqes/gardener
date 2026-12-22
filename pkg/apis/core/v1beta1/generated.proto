@@ -3898,9 +3898,8 @@ message ShootSpec {
 
   // CloudProfileName is a name of a CloudProfile object.
   //
-  // Deprecated: This field will be removed in a future version of Gardener. Use `CloudProfile` instead.
-  // Until Kubernetes v1.33, this field is synced with the `CloudProfile` field.
-  // Starting with Kubernetes v1.34, this field is set to empty string and must not be provided anymore.
+  // Deprecated: This field will be removed in Gardener v1.161. Use `CloudProfile` instead.
+  // This field is always set to empty string and must not be provided anymore.
   // +optional
   optional string cloudProfileName = 2;
 

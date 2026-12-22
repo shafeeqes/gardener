@@ -13321,7 +13321,7 @@ string
 </td>
 <td>
 <em>(Optional)</em>
-<p>CloudProfileName is a name of a CloudProfile object.<br />Deprecated: This field will be removed in a future version of Gardener. Use `CloudProfile` instead.<br />Until Kubernetes v1.33, this field is synced with the `CloudProfile` field.<br />Starting with Kubernetes v1.34, this field is set to empty string and must not be provided anymore.</p>
+<p>CloudProfileName is a name of a CloudProfile object.<br />Deprecated: This field will be removed in Gardener v1.161. Use `CloudProfile` instead.<br />This field is always set to empty string and must not be provided anymore.</p>
 </td>
 </tr>
 <tr>
