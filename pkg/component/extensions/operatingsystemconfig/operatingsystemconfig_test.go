@@ -1518,10 +1518,6 @@ var _ = Describe("OperatingSystemConfig", func() {
 				values.CredentialsRotationStatus.ServiceAccountKey = credentialStatusWithInitiatedRotation
 			})
 
-			It("when enabling node local dns via specification", func() {
-				values.NodeLocalDNSEnabled = true
-			})
-
 			It("when changing kubeReserved CPU", func() {
 				kubeletConfig.KubeReserved.CPU = new(resource.MustParse("100m"))
 			})
@@ -1562,7 +1558,7 @@ var _ = Describe("OperatingSystemConfig", func() {
 				kubeletConfig.CPUManagerPolicy = new("test")
 			})
 
-			It("when node-local-dns gets enabled and kubernetes version is equal or larger than 1.34", func() {
+			It("when node-local-dns gets enabled", func() {
 				values.NodeLocalDNSEnabled = false
 				kubernetesVersion = semver.MustParse("1.34")
 				hash1 := Key(kubernetesVersion, values.CredentialsRotationStatus, p, values.NodeLocalDNSEnabled, kubeletConfig, nil)
@@ -1581,15 +1577,6 @@ var _ = Describe("OperatingSystemConfig", func() {
 				hash1 := Key(kubernetesVersion, values.CredentialsRotationStatus, p, values.NodeLocalDNSEnabled, kubeletConfig, kubeProxyConfig)
 				values.NodeLocalDNSEnabled = false
 				hash2 := Key(kubernetesVersion, values.CredentialsRotationStatus, p, values.NodeLocalDNSEnabled, kubeletConfig, kubeProxyConfig)
-				Expect(hash1).ToNot(Equal(hash2))
-			})
-
-			It("when node-local-dns gets enabled and kubernetes version is lower than 1.34", func() {
-				values.NodeLocalDNSEnabled = false
-				kubernetesVersion = semver.MustParse("1.31")
-				hash1 := Key(kubernetesVersion, values.CredentialsRotationStatus, p, values.NodeLocalDNSEnabled, kubeletConfig, nil)
-				values.NodeLocalDNSEnabled = true
-				hash2 := Key(kubernetesVersion, values.CredentialsRotationStatus, p, values.NodeLocalDNSEnabled, kubeletConfig, nil)
 				Expect(hash1).ToNot(Equal(hash2))
 			})
 		})
