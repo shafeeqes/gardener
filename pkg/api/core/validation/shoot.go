@@ -356,7 +356,7 @@ func ValidateShootSpec(shoot *core.Shoot, opts shootValidationOptions, fldPath *
 		allErrs = append(allErrs, field.Forbidden(fldPath.Child("cloudProfileName"), "cloudProfileName field is no longer supported, use spec.cloudProfile.name instead"))
 	}
 	allErrs = append(allErrs, ValidateCloudProfileReference(shoot.Spec.CloudProfile, fldPath)...)
-	allErrs = append(allErrs, validateProvider(shoot.Namespace, shoot.Spec.Provider, shoot.Spec.Kubernetes, shoot.Spec.Networking, workerless, shoot.Spec.CredentialsBindingName != nil || shoot.Spec.SecretBindingName != nil, opts.ProviderValidationOptions, fldPath.Child("provider"), inTemplate)...)
+	allErrs = append(allErrs, validateProvider(shoot.Namespace, shoot.Spec.Provider, shoot.Spec.Kubernetes, shoot.Spec.Networking, workerless, shoot.Spec.CredentialsBindingName != nil, opts.ProviderValidationOptions, fldPath.Child("provider"), inTemplate)...)
 	allErrs = append(allErrs, validateAddons(shoot.Spec.Addons, shoot.Spec.Purpose, workerless, shoot.Spec.Kubernetes.Version, fldPath.Child("addons"))...)
 	allErrs = append(allErrs, validateDNS(shoot.Spec.DNS, shoot.Spec.Kubernetes.Version, fldPath.Child("dns"))...)
 	allErrs = append(allErrs, validateExtensions(shoot.Spec.Extensions, fldPath.Child("extensions"))...)
@@ -371,26 +371,16 @@ func ValidateShootSpec(shoot *core.Shoot, opts shootValidationOptions, fldPath *
 		allErrs = append(allErrs, field.Required(fldPath.Child("region"), "must specify a region"))
 	}
 
+	if len(ptr.Deref(shoot.Spec.SecretBindingName, "")) > 0 {
+		allErrs = append(allErrs, field.Forbidden(fldPath.Child("secretBindingName"), "secretBindingName field is no longer supported, use spec.credentialsBindingName instead"))
+	}
+
 	if workerless {
-		if shoot.Spec.SecretBindingName != nil {
-			allErrs = append(allErrs, field.Forbidden(fldPath.Child("secretBindingName"), workerlessErrorMsg))
-		}
 		if shoot.Spec.CredentialsBindingName != nil {
 			allErrs = append(allErrs, field.Forbidden(fldPath.Child("credentialsBindingName"), workerlessErrorMsg))
 		}
-	} else if !helper.IsShootSelfHosted(shoot.Spec.Provider.Workers) {
-		if len(ptr.Deref(shoot.Spec.SecretBindingName, "")) == 0 && len(ptr.Deref(shoot.Spec.CredentialsBindingName, "")) == 0 {
-			allErrs = append(allErrs, field.Required(fldPath.Child("secretBindingName"), "must be set when credentialsBindingName is not"))
-		} else if len(ptr.Deref(shoot.Spec.SecretBindingName, "")) != 0 && len(ptr.Deref(shoot.Spec.CredentialsBindingName, "")) != 0 {
-			allErrs = append(allErrs, field.Forbidden(fldPath.Child("secretBindingName"), "is incompatible with credentialsBindingName"))
-		}
-
-		// TODO(dimityrmirchev) Remove once we drop support for Kubernetes <= 1.33
-		// Forbid secretBindingName for Kubernetes versions >= 1.34
-		if shoot.Spec.SecretBindingName != nil && len(*shoot.Spec.SecretBindingName) > 0 &&
-			shoot.Spec.Kubernetes.Version != "" && versionutils.ConstraintK8sGreaterEqual134.CheckVersion(shoot.Spec.Kubernetes.Version) {
-			allErrs = append(allErrs, field.Forbidden(fldPath.Child("secretBindingName"), "for Kubernetes versions >= 1.34, secretBindingName field is no longer supported, use spec.credentialsBindingName instead"))
-		}
+	} else if !helper.IsShootSelfHosted(shoot.Spec.Provider.Workers) && len(ptr.Deref(shoot.Spec.CredentialsBindingName, "")) == 0 {
+		allErrs = append(allErrs, field.Required(fldPath.Child("credentialsBindingName"), "must be set"))
 	}
 
 	if shoot.Spec.SeedName != nil && len(*shoot.Spec.SeedName) == 0 {
@@ -480,14 +470,6 @@ func ValidateShootSpecUpdate(newSpec, oldSpec *core.ShootSpec, newObjectMeta met
 		allErrs = append(allErrs, field.Forbidden(fldPath.Child("credentialsBindingName"), "the field cannot be unset"))
 	}
 
-	// allow removing the value of SecretBindingName when
-	// old secret binding existed, but new is set to nil
-	// and new credentials binding also exists
-	migrationFromSecBindingToCredBinding := oldSpec.SecretBindingName != nil && newSpec.SecretBindingName == nil && len(ptr.Deref(newSpec.CredentialsBindingName, "")) > 0
-	if !migrationFromSecBindingToCredBinding {
-		allErrs = append(allErrs, apivalidation.ValidateImmutableField(newSpec.SecretBindingName, oldSpec.SecretBindingName, fldPath.Child("secretBindingName"))...)
-	}
-
 	allErrs = append(allErrs, validateDNSUpdate(newSpec.DNS, oldSpec.DNS, newSpec.SeedName != nil, newObjectMeta.Annotations, helper.IsShootSelfHosted(newSpec.Provider.Workers), fldPath.Child("dns"))...)
 	allErrs = append(allErrs, ValidateKubernetesVersionUpdate(newSpec.Kubernetes.Version, oldSpec.Kubernetes.Version, false, fldPath.Child("kubernetes", "version"))...)
 
@@ -523,7 +505,7 @@ func ValidateShootSpecUpdate(newSpec, oldSpec *core.ShootSpec, newObjectMeta met
 		// worker Kubernetes versions must not be downgraded; minor version skips are allowed, except for AutoInPlaceUpdate and ManualInPlaceUpdate.
 		allErrs = append(allErrs, ValidateKubernetesVersionUpdate(newKubernetesVersion, oldKubernetesVersion, !helper.IsUpdateStrategyInPlace(newWorker.UpdateStrategy), idxPath.Child("kubernetes", "version"))...)
 
-		if helper.IsUpdateStrategyInPlace(newWorker.UpdateStrategy) && (newSpec.CredentialsBindingName != nil || newSpec.SecretBindingName != nil) {
+		if helper.IsUpdateStrategyInPlace(newWorker.UpdateStrategy) && newSpec.CredentialsBindingName != nil {
 			allErrs = append(allErrs, validateMachineImageVersionInPlaceUpdate(newWorker.Machine.Image, oldWorker.Machine.Image, idxPath.Child("machine", "image", "version"))...)
 		}
 	}

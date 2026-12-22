@@ -802,9 +802,9 @@ var _ = Describe("Shoot Validation Tests", func() {
 		})
 
 		It("should forbid unsupported specification (provider independent)", func() {
-			shoot.Spec.CloudProfileName = nil
+			shoot.Spec.CloudProfile = nil
 			shoot.Spec.Region = ""
-			shoot.Spec.SecretBindingName = new("")
+			shoot.Spec.CredentialsBindingName = new("")
 			shoot.Spec.SeedName = new("")
 			shoot.Spec.SeedSelector = &core.SeedSelector{
 				LabelSelector: metav1.LabelSelector{MatchLabels: map[string]string{"foo": "no/slash/allowed"}},
@@ -824,7 +824,7 @@ var _ = Describe("Shoot Validation Tests", func() {
 				})),
 				PointTo(MatchFields(IgnoreExtras, Fields{
 					"Type":  Equal(field.ErrorTypeRequired),
-					"Field": Equal("spec.secretBindingName"),
+					"Field": Equal("spec.credentialsBindingName"),
 				})),
 				PointTo(MatchFields(IgnoreExtras, Fields{
 					"Type":  Equal(field.ErrorTypeInvalid),
@@ -851,7 +851,21 @@ var _ = Describe("Shoot Validation Tests", func() {
 				Expect(errorList).To(ContainElements(PointTo(MatchFields(IgnoreExtras, Fields{
 					"Type":   Equal(field.ErrorTypeForbidden),
 					"Field":  Equal("spec.secretBindingName"),
-					"Detail": ContainSubstring("this field should not be set for workerless Shoot clusters"),
+					"Detail": Equal("secretBindingName field is no longer supported, use spec.credentialsBindingName instead"),
+				}))))
+			})
+
+			It("should forbid adding secretBindingName in case of self-hosted shoot", func() {
+				shoot.Spec.Provider.Workers[0].ControlPlane = &core.WorkerControlPlane{}
+				shoot.Spec.CredentialsBindingName = nil
+				shoot.Spec.SecretBindingName = new("foo")
+
+				errorList := ValidateShoot(shoot)
+
+				Expect(errorList).To(ContainElements(PointTo(MatchFields(IgnoreExtras, Fields{
+					"Type":   Equal(field.ErrorTypeForbidden),
+					"Field":  Equal("spec.secretBindingName"),
+					"Detail": Equal("secretBindingName field is no longer supported, use spec.credentialsBindingName instead"),
 				}))))
 			})
 
@@ -868,23 +882,9 @@ var _ = Describe("Shoot Validation Tests", func() {
 				}))))
 			})
 
-			It("should allow nil secretBindingName in case of workerless shoot", func() {
-				shoot.Spec.Provider.Workers = nil
-				shoot.Spec.Addons = nil
-				shoot.Spec.SecretBindingName = nil
-				shoot.Spec.Kubernetes.KubeControllerManager = nil
-				shoot.Spec.Networking = nil
-				shoot.Spec.Kubernetes.KubeControllerManager = nil
-
-				errorList := ValidateShoot(shoot)
-
-				Expect(errorList).To(BeEmpty())
-			})
-
 			It("should allow nil credentialsBindingName in case of workerless shoot", func() {
 				shoot.Spec.Provider.Workers = nil
 				shoot.Spec.Addons = nil
-				shoot.Spec.SecretBindingName = nil
 				shoot.Spec.CredentialsBindingName = nil
 				shoot.Spec.Kubernetes.KubeControllerManager = nil
 				shoot.Spec.Networking = nil
@@ -895,48 +895,19 @@ var _ = Describe("Shoot Validation Tests", func() {
 				Expect(errorList).To(BeEmpty())
 			})
 
-			It("should forbid setting both secretBindingName and credentialsBindingName", func() {
-				shoot.Spec.SecretBindingName = new("foo")
-				shoot.Spec.CredentialsBindingName = new("foo")
-
-				errorList := ValidateShoot(shoot)
-
-				Expect(errorList).To(ContainElements(PointTo(MatchFields(IgnoreExtras, Fields{
-					"Type":   Equal(field.ErrorTypeForbidden),
-					"Field":  Equal("spec.secretBindingName"),
-					"Detail": Equal("is incompatible with credentialsBindingName"),
-				}))))
-			})
-
-			It("should forbid not setting at least one of secretBindingName or credentialsBindingName", func() {
-				shoot.Spec.SecretBindingName = nil
+			It("should forbid not setting credentialsBindingName", func() {
 				shoot.Spec.CredentialsBindingName = nil
 
 				errorList := ValidateShoot(shoot)
 
 				Expect(errorList).To(ContainElements(PointTo(MatchFields(IgnoreExtras, Fields{
 					"Type":   Equal(field.ErrorTypeRequired),
-					"Field":  Equal("spec.secretBindingName"),
-					"Detail": Equal("must be set when credentialsBindingName is not"),
+					"Field":  Equal("spec.credentialsBindingName"),
+					"Detail": Equal("must be set"),
 				}))))
 			})
 
-			It("should forbid updating secretBindingName when not migrating to credentialsBindingName", func() {
-				newShoot := prepareShootForUpdate(shoot)
-				shoot.Spec.SecretBindingName = new("another-reference")
-
-				errorList := ValidateShootUpdate(newShoot, shoot)
-
-				Expect(errorList).To(ConsistOf(
-					PointTo(MatchFields(IgnoreExtras, Fields{
-						"Type":  Equal(field.ErrorTypeInvalid),
-						"Field": Equal("spec.secretBindingName"),
-					})),
-				))
-			})
-
 			It("should allow updating credentialsBindingName", func() {
-				shoot.Spec.SecretBindingName = nil
 				shoot.Spec.CredentialsBindingName = new("foo")
 				newShoot := prepareShootForUpdate(shoot)
 				shoot.Spec.CredentialsBindingName = new("another-reference")
@@ -946,55 +917,17 @@ var _ = Describe("Shoot Validation Tests", func() {
 				Expect(errorList).To(BeEmpty())
 			})
 
-			It("should allow switching from secretBindingName to credentialsBindingName", func() {
-				newShoot := prepareShootForUpdate(shoot)
-				newShoot.Spec.SecretBindingName = nil
-				newShoot.Spec.CredentialsBindingName = new("another-reference")
+			It("should forbid setting secretBindingName", func() {
+				shoot.Spec.SecretBindingName = new("my-secret")
 
-				errorList := ValidateShootUpdate(newShoot, shoot)
+				errorList := ValidateShoot(shoot)
 
-				Expect(errorList).To(BeEmpty())
+				Expect(errorList).To(ContainElements(PointTo(MatchFields(IgnoreExtras, Fields{
+					"Type":   Equal(field.ErrorTypeForbidden),
+					"Field":  Equal("spec.secretBindingName"),
+					"Detail": Equal("secretBindingName field is no longer supported, use spec.credentialsBindingName instead"),
+				}))))
 			})
-
-			It("should not allow switching from credentialsBindingName to secretBindingName", func() {
-				shoot.Spec.SecretBindingName = nil
-				shoot.Spec.CredentialsBindingName = new("another-reference")
-				newShoot := prepareShootForUpdate(shoot)
-				newShoot.Spec.SecretBindingName = new("foo")
-				newShoot.Spec.CredentialsBindingName = nil
-
-				errorList := ValidateShootUpdate(newShoot, shoot)
-
-				Expect(errorList).To(ConsistOf(
-					PointTo(MatchFields(IgnoreExtras, Fields{
-						"Type":   Equal(field.ErrorTypeInvalid),
-						"Field":  Equal("spec.secretBindingName"),
-						"Detail": Equal("field is immutable"),
-					})),
-					PointTo(MatchFields(IgnoreExtras, Fields{
-						"Type":   Equal(field.ErrorTypeForbidden),
-						"Field":  Equal("spec.credentialsBindingName"),
-						"Detail": Equal("the field cannot be unset"),
-					})),
-				))
-			})
-
-			DescribeTable("secretBindingName validation for Kubernetes >= 1.34",
-				func(kubernetesVersion string) {
-					shoot.Spec.SecretBindingName = new("my-secret")
-					shoot.Spec.Kubernetes.Version = kubernetesVersion
-
-					errorList := ValidateShoot(shoot)
-
-					Expect(errorList).To(ContainElements(PointTo(MatchFields(IgnoreExtras, Fields{
-						"Type":   Equal(field.ErrorTypeForbidden),
-						"Field":  Equal("spec.secretBindingName"),
-						"Detail": Equal("for Kubernetes versions >= 1.34, secretBindingName field is no longer supported, use spec.credentialsBindingName instead"),
-					}))))
-				},
-				Entry("should forbid secretBindingName for Kubernetes = 1.34", "1.34.0"),
-				Entry("should forbid secretBindingName for Kubernetes > 1.34", "1.35.0"),
-			)
 		})
 
 		It("should forbid adding invalid/duplicate emails", func() {
@@ -1081,7 +1014,6 @@ var _ = Describe("Shoot Validation Tests", func() {
 		It("should forbid updating some cloud keys", func() {
 			newShoot := prepareShootForUpdate(shoot)
 			shoot.Spec.Region = "another-region"
-			// shoot.Spec.SecretBindingName = new("another-reference")
 			// shoot.Spec.CredentialsBindingName = new("another-reference")
 			shoot.Spec.Provider.Type = "another-provider"
 
@@ -1336,7 +1268,6 @@ var _ = Describe("Shoot Validation Tests", func() {
 
 				BeforeEach(func() {
 					shoot.Spec.CloudProfile = &core.CloudProfileReference{Kind: "CloudProfile", Name: "test-profile"}
-					shoot.Spec.SecretBindingName = nil
 					shoot.Spec.CredentialsBindingName = new("my-credentials")
 				})
 
@@ -2155,7 +2086,6 @@ var _ = Describe("Shoot Validation Tests", func() {
 							Architecture: new("amd64"),
 						},
 					})
-					shoot.Spec.SecretBindingName = nil
 					shoot.Spec.CredentialsBindingName = nil
 
 					Expect(ValidateShoot(shoot)).To(BeEmpty())
@@ -3023,7 +2953,6 @@ var _ = Describe("Shoot Validation Tests", func() {
 						Kind: "CloudProfile",
 						Name: "test-profile",
 					}
-					shoot.Spec.SecretBindingName = nil
 					shoot.Spec.CredentialsBindingName = new("my-secret")
 
 					errorList := ValidateShoot(shoot)
@@ -5591,7 +5520,7 @@ var _ = Describe("Shoot Validation Tests", func() {
 			Context("Workerless Shoots", func() {
 				It("should forbid setting networking.type, networking.providerConfig, networking.pods, networking.nodes", func() {
 					shoot.Spec.Provider.Workers = nil
-					shoot.Spec.SecretBindingName = nil
+					shoot.Spec.CredentialsBindingName = nil
 					shoot.Spec.Addons = nil
 					shoot.Spec.Kubernetes.KubeControllerManager = nil
 					shoot.Spec.Networking = &core.Networking{
@@ -7128,7 +7057,6 @@ var _ = Describe("Shoot Validation Tests", func() {
 					Kind: "CloudProfile",
 					Name: "my-profile",
 				}
-				shoot.Spec.SecretBindingName = nil
 				shoot.Spec.CredentialsBindingName = new("creds")
 				metav1.SetMetaDataAnnotation(&shoot.ObjectMeta, "gardener.cloud/operation", "rotate-credentials-complete")
 				shoot.Status = core.ShootStatus{
@@ -8006,7 +7934,7 @@ var _ = Describe("Shoot Validation Tests", func() {
 				func(operation, forbiddenOp string) {
 					shoot.Namespace = "garden"
 					shoot.Spec.Provider.Workers[0].ControlPlane = &core.WorkerControlPlane{}
-					shoot.Spec.SecretBindingName = nil
+					shoot.Spec.CredentialsBindingName = nil
 
 					metav1.SetMetaDataAnnotation(&shoot.ObjectMeta, "gardener.cloud/operation", operation)
 					Expect(ValidateShoot(shoot)).To(ContainElement(PointTo(MatchFields(IgnoreExtras, Fields{
@@ -8145,7 +8073,6 @@ var _ = Describe("Shoot Validation Tests", func() {
 				}
 				shoot.Spec.Kubernetes.KubeAPIServer = nil
 				shoot.Spec.Kubernetes.Version = "1.34.0"
-				shoot.Spec.SecretBindingName = nil
 				shoot.Spec.CredentialsBindingName = new("creds")
 				cloudProfileRef := &core.CloudProfileReference{
 					Kind: "CloudProfile",

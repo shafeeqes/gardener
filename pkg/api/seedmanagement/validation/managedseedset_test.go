@@ -67,8 +67,8 @@ var _ = Describe("ManagedSeedSet Validation Tests", func() {
 						},
 					},
 				},
-				Region:            "some-region",
-				SecretBindingName: new("shoot-operator-foo"),
+				Region:                 "some-region",
+				CredentialsBindingName: new("shoot-operator-foo"),
 			},
 		}
 
