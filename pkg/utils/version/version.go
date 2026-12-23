@@ -12,10 +12,6 @@ import (
 )
 
 var (
-	// ConstraintK8sLess134 is a version constraint for versions < 1.34.
-	ConstraintK8sLess134 *Constraints
-	// ConstraintK8sGreaterEqual134 is a version constraint for versions >= 1.34.
-	ConstraintK8sGreaterEqual134 *Constraints
 	// ConstraintK8sLess135 is a version constraint for versions < 1.35.
 	ConstraintK8sLess135 *Constraints
 	// ConstraintK8sGreaterEqual135 is a version constraint for versions >= 1.35.
@@ -31,8 +27,6 @@ var (
 )
 
 func init() {
-	ConstraintK8sLess134 = MustNewConstraint("< 1.34-0")
-	ConstraintK8sGreaterEqual134 = MustNewConstraint(">= 1.34-0")
 	ConstraintK8sLess135 = MustNewConstraint("< 1.35-0")
 	ConstraintK8sGreaterEqual135 = MustNewConstraint(">= 1.35-0")
 	ConstraintK8sLess136 = MustNewConstraint("< 1.36-0")

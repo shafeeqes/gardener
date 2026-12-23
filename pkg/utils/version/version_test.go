@@ -19,16 +19,6 @@ var _ = Describe("Version", func() {
 			Expect(constraint.Check(version)).To(matcher)
 		},
 
-		Entry("ConstraintK8sLess134, success", ConstraintK8sLess134, semver.MustParse("1.33.1"), BeTrue()),
-		Entry("ConstraintK8sLess134, failure", ConstraintK8sLess134, semver.MustParse("1.34.0"), BeFalse()),
-		Entry("ConstraintK8sLess134, success w/ suffix", ConstraintK8sLess134, semver.MustParse("v1.33.1-foo.12"), BeTrue()),
-		Entry("ConstraintK8sLess134, failure w/ suffix", ConstraintK8sLess134, semver.MustParse("v1.34.0-foo.12"), BeFalse()),
-
-		Entry("ConstraintK8sGreaterEqual134, success", ConstraintK8sGreaterEqual134, semver.MustParse("1.34.0"), BeTrue()),
-		Entry("ConstraintK8sGreaterEqual134, failure", ConstraintK8sGreaterEqual134, semver.MustParse("1.33.0"), BeFalse()),
-		Entry("ConstraintK8sGreaterEqual134, success w/ suffix", ConstraintK8sGreaterEqual134, semver.MustParse("v1.34.0-foo.12"), BeTrue()),
-		Entry("ConstraintK8sGreaterEqual134, failure w/ suffix", ConstraintK8sGreaterEqual134, semver.MustParse("v1.33.0-foo.12"), BeFalse()),
-
 		Entry("ConstraintK8sLess135, success", ConstraintK8sLess135, semver.MustParse("1.34.1"), BeTrue()),
 		Entry("ConstraintK8sLess135, failure", ConstraintK8sLess135, semver.MustParse("1.35.0"), BeFalse()),
 		Entry("ConstraintK8sLess135, success w/ suffix", ConstraintK8sLess135, semver.MustParse("v1.34.1-foo.12"), BeTrue()),
