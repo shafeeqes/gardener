@@ -260,10 +260,6 @@ func setShootGeneralSettings(shoot *gardencorev1beta1.Shoot, cfg *ShootCreationC
 		shoot.Spec.CloudProfile.Kind = cfg.cloudProfileKind
 	}
 
-	if StringSet(cfg.secretBinding) {
-		shoot.Spec.SecretBindingName = new(cfg.secretBinding)
-	}
-
 	if StringSet(cfg.credentialsBinding) {
 		shoot.Spec.CredentialsBindingName = new(cfg.credentialsBinding)
 	}

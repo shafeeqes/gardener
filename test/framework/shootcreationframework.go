@@ -38,7 +38,6 @@ type ShootCreationConfig struct {
 	cloudProfileKind              string
 	seedName                      string
 	shootRegion                   string
-	secretBinding                 string
 	credentialsBinding            string
 	shootProviderType             string
 	shootK8sVersion               string
@@ -127,10 +126,6 @@ func validateShootCreationConfig(cfg *ShootCreationConfig) {
 		if err != nil {
 			ginkgo.Fail(fmt.Sprintf("annotations could not be parsed: %+v", err))
 		}
-	}
-
-	if StringSet(cfg.credentialsBinding) && StringSet(cfg.secretBinding) {
-		ginkgo.Fail("you cannot specify both credentialsBinding and secretBinding for the shoot, please use only one of them")
 	}
 
 	if !StringSet(cfg.shootProviderType) {
@@ -232,10 +227,6 @@ func mergeShootCreationConfig(base, overwrite *ShootCreationConfig) *ShootCreati
 
 	if StringSet(overwrite.shootRegion) {
 		base.shootRegion = overwrite.shootRegion
-	}
-
-	if StringSet(overwrite.secretBinding) {
-		base.secretBinding = overwrite.secretBinding
 	}
 
 	if StringSet(overwrite.credentialsBinding) {
@@ -346,7 +337,6 @@ func RegisterShootCreationFrameworkFlags() *ShootCreationConfig {
 	flag.StringVar(&newCfg.cloudProfileKind, "cloud-profile-kind", v1beta1constants.CloudProfileReferenceKindCloudProfile, "cloudProfile kind to use for the shoot. Optional.")
 	flag.StringVar(&newCfg.seedName, "seed", "", "Name of the seed to use for the shoot.")
 	flag.StringVar(&newCfg.shootRegion, "region", "", "region to use for the shoot. Must be compatible with the infrastructureProvider.Zone.")
-	flag.StringVar(&newCfg.secretBinding, "secret-binding", "", "the secretBinding for the provider account of the shoot.")
 	flag.StringVar(&newCfg.credentialsBinding, "credentials-binding", "", "the credentialsBinding for the provider account of the shoot.")
 	flag.StringVar(&newCfg.shootProviderType, "provider-type", "", "the type of the cloud provider where the shoot is deployed to. e.g gcp, aws,azure,alicloud.")
 	flag.StringVar(&newCfg.shootK8sVersion, "k8s-version", "", "kubernetes version to use for the shoot.")
