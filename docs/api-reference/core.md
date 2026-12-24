@@ -13450,7 +13450,7 @@ string
 </td>
 <td>
 <em>(Optional)</em>
-<p>SecretBindingName is the name of a SecretBinding that has a reference to the provider secret.<br />The credentials inside the provider secret will be used to create the shoot in the respective account.<br />The field is mutually exclusive with CredentialsBindingName.<br />This field is immutable.<br />Deprecated: Use CredentialsBindingName instead. See https://github.com/gardener/gardener/blob/master/docs/usage/shoot-operations/secretbinding-to-credentialsbinding-migration.md for migration instructions.</p>
+<p>SecretBindingName is the name of a SecretBinding that has a reference to the provider secret.<br />The credentials inside the provider secret will be used to create the shoot in the respective account.<br />The field is mutually exclusive with CredentialsBindingName.<br />This field is immutable.<br />Deprecated: Use CredentialsBindingName instead. See https://github.com/gardener/gardener/blob/master/docs/usage/shoot-operations/secretbinding-to-credentialsbinding-migration.md for migration instructions. The field will be removed in Gardener v1.161.</p>
 </td>
 </tr>
 <tr>
