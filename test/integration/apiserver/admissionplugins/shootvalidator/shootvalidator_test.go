@@ -37,8 +37,8 @@ var _ = Describe("ShootValidator tests", func() {
 					Kind: "CloudProfile",
 					Name: cloudProfile.Name,
 				},
-				SecretBindingName: new(testSecretBinding.Name),
-				Region:            "region",
+				CredentialsBindingName: new(testCredentialsBinding.Name),
+				Region:                 "region",
 				Provider: gardencorev1beta1.Provider{
 					Type: "provider-type",
 					Workers: []gardencorev1beta1.Worker{

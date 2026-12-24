@@ -58,7 +58,7 @@ var _ = Describe("Project controller tests", func() {
 				Labels:       map[string]string{testID: testRunID},
 			},
 			Spec: gardencorev1beta1.ShootSpec{
-				SecretBindingName: new("mysecretbinding"),
+				CredentialsBindingName: new("mysecretbinding"),
 				CloudProfile: &gardencorev1beta1.CloudProfileReference{
 					Kind: "CloudProfile",
 					Name: "cloudprofile1",

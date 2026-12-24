@@ -46,7 +46,7 @@ var _ = Describe("Bastion controller tests", func() {
 		shoot = &gardencorev1beta1.Shoot{
 			ObjectMeta: metav1.ObjectMeta{Namespace: objectKey.Namespace, Name: objectKey.Name},
 			Spec: gardencorev1beta1.ShootSpec{
-				SecretBindingName: new("my-provider-account"),
+				CredentialsBindingName: new("my-provider-account"),
 				CloudProfile: &gardencorev1beta1.CloudProfileReference{
 					Kind: "CloudProfile",
 					Name: "test-cloudprofile",

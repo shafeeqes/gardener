@@ -144,8 +144,8 @@ var _ = Describe("Gardenlet controller test", func() {
 						Kind: "CloudProfile",
 						Name: "test-cloudprofile",
 					},
-					SecretBindingName: new("my-provider-account"),
-					Region:            "foo-region",
+					CredentialsBindingName: new("my-provider-account"),
+					Region:                 "foo-region",
 					Provider: gardencorev1beta1.Provider{
 						Type: "test-provider",
 						Workers: []gardencorev1beta1.Worker{

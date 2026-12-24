@@ -954,11 +954,11 @@ func createShoot(shootName, cloudProfile, region string, schedulerName, dnsDomai
 				Nodes:    new("10.5.0.0/16"),
 				Type:     new("some-type"),
 			},
-			Kubernetes:         gardencorev1beta1.Kubernetes{Version: "1.31.1"},
-			SecretBindingName:  new(testSecretBinding.Name),
-			SchedulerName:      schedulerName,
-			DNS:                &gardencorev1beta1.DNS{Domain: dnsDomain},
-			AccessRestrictions: accessRestrictions,
+			Kubernetes:             gardencorev1beta1.Kubernetes{Version: "1.31.1"},
+			CredentialsBindingName: new(testCredentialsBinding.Name),
+			SchedulerName:          schedulerName,
+			DNS:                    &gardencorev1beta1.DNS{Domain: dnsDomain},
+			AccessRestrictions:     accessRestrictions,
 		},
 	}
 	Expect(testClient.Create(ctx, shoot)).To(Succeed())

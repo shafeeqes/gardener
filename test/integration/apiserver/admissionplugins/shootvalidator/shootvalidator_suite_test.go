@@ -20,6 +20,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 
 	gardencorev1beta1 "github.com/gardener/gardener/pkg/apis/core/v1beta1"
+	securityv1alpha1 "github.com/gardener/gardener/pkg/apis/security/v1alpha1"
 	"github.com/gardener/gardener/pkg/client/kubernetes"
 	"github.com/gardener/gardener/pkg/logger"
 	. "github.com/gardener/gardener/pkg/utils/test/matchers"
@@ -42,11 +43,11 @@ var (
 	testEnv    *gardenerenvtest.GardenerTestEnvironment
 	testClient client.Client
 
-	testNamespace     *corev1.Namespace
-	cloudProfile      *gardencorev1beta1.CloudProfile
-	seed              *gardencorev1beta1.Seed
-	testSecret        *corev1.Secret
-	testSecretBinding *gardencorev1beta1.SecretBinding
+	testNamespace          *corev1.Namespace
+	cloudProfile           *gardencorev1beta1.CloudProfile
+	seed                   *gardencorev1beta1.Seed
+	testSecret             *corev1.Secret
+	testCredentialsBinding *securityv1alpha1.CredentialsBinding
 
 	roleAdmin         *rbacv1.Role
 	roleBindingAdmin  *rbacv1.RoleBinding
@@ -253,7 +254,7 @@ var _ = BeforeSuite(func() {
 		Expect(client.IgnoreNotFound(testClient.Delete(ctx, cloudProfile))).To(Succeed())
 	})
 
-	By("Create SecretBinding")
+	By("Create CredentialsBinding")
 	testSecret = &corev1.Secret{
 		ObjectMeta: metav1.ObjectMeta{
 			GenerateName: "test-",
@@ -268,25 +269,27 @@ var _ = BeforeSuite(func() {
 		Expect(client.IgnoreNotFound(testClient.Delete(ctx, testSecret))).To(Succeed())
 	})
 
-	testSecretBinding = &gardencorev1beta1.SecretBinding{
+	testCredentialsBinding = &securityv1alpha1.CredentialsBinding{
 		ObjectMeta: metav1.ObjectMeta{
 			GenerateName: "test-",
 			Namespace:    testNamespace.Name,
 		},
-		Provider: &gardencorev1beta1.SecretBindingProvider{
+		Provider: securityv1alpha1.CredentialsBindingProvider{
 			Type: "provider-type",
 		},
-		SecretRef: corev1.SecretReference{
-			Name:      testSecret.Name,
-			Namespace: testSecret.Namespace,
+		CredentialsRef: corev1.ObjectReference{
+			APIVersion: "v1",
+			Kind:       "Secret",
+			Name:       testSecret.Name,
+			Namespace:  testSecret.Namespace,
 		},
 	}
-	Expect(testClient.Create(ctx, testSecretBinding)).To(Succeed())
-	log.Info("Created SecretBinding for test", "secretBinding", client.ObjectKeyFromObject(testSecretBinding))
+	Expect(testClient.Create(ctx, testCredentialsBinding)).To(Succeed())
+	log.Info("Created CredentialsBinding for test", "credentialsBinding", client.ObjectKeyFromObject(testCredentialsBinding))
 
 	DeferCleanup(func() {
-		By("Delete SecretBinding")
-		Expect(client.IgnoreNotFound(testClient.Delete(ctx, testSecretBinding))).To(Succeed())
+		By("Delete CredentialsBinding")
+		Expect(client.IgnoreNotFound(testClient.Delete(ctx, testCredentialsBinding))).To(Succeed())
 	})
 
 	By("Create Seed")

@@ -14,14 +14,15 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	gardencorev1beta1 "github.com/gardener/gardener/pkg/apis/core/v1beta1"
+	securityv1alpha1 "github.com/gardener/gardener/pkg/apis/security/v1alpha1"
 	. "github.com/gardener/gardener/pkg/utils/test/matchers"
 )
 
 var _ = Describe("Shoot Quota controller tests", func() {
 	var (
-		quota         *gardencorev1beta1.Quota
-		secretBinding *gardencorev1beta1.SecretBinding
-		shoot         *gardencorev1beta1.Shoot
+		quota              *gardencorev1beta1.Quota
+		credentialsBinding *securityv1alpha1.CredentialsBinding
+		shoot              *gardencorev1beta1.Shoot
 	)
 
 	BeforeEach(func() {
@@ -51,29 +52,29 @@ var _ = Describe("Shoot Quota controller tests", func() {
 			Expect(client.IgnoreNotFound(testClient.Delete(ctx, quota))).To(Succeed())
 		})
 
-		secretBinding = &gardencorev1beta1.SecretBinding{
+		credentialsBinding = &securityv1alpha1.CredentialsBinding{
 			ObjectMeta: metav1.ObjectMeta{
 				GenerateName: "test-",
 				Namespace:    testNamespace.Name,
 				Labels:       map[string]string{testID: testRunID},
 			},
-			Provider: &gardencorev1beta1.SecretBindingProvider{
+			Provider: securityv1alpha1.CredentialsBindingProvider{
 				Type: "foo",
 			},
-			SecretRef: corev1.SecretReference{Name: "some-secret"},
+			CredentialsRef: corev1.ObjectReference{APIVersion: "v1", Kind: "Secret", Name: "some-secret"},
 			Quotas: []corev1.ObjectReference{{
 				Name:      quota.Name,
 				Namespace: quota.Namespace,
 			}},
 		}
 
-		By("Create SecretBinding")
-		Expect(testClient.Create(ctx, secretBinding)).To(Succeed())
-		log.Info("Created SecretBinding for test", "secretBinding", client.ObjectKeyFromObject(secretBinding))
+		By("Create CredentialsBinding")
+		Expect(testClient.Create(ctx, credentialsBinding)).To(Succeed())
+		log.Info("Created CredentialsBinding for test", "credentialsBinding", client.ObjectKeyFromObject(credentialsBinding))
 
 		DeferCleanup(func() {
-			By("Delete SecretBinding")
-			Expect(client.IgnoreNotFound(testClient.Delete(ctx, secretBinding))).To(Succeed())
+			By("Delete CredentialsBinding")
+			Expect(client.IgnoreNotFound(testClient.Delete(ctx, credentialsBinding))).To(Succeed())
 		})
 
 		shoot = &gardencorev1beta1.Shoot{
@@ -83,7 +84,7 @@ var _ = Describe("Shoot Quota controller tests", func() {
 				Labels:       map[string]string{testID: testRunID},
 			},
 			Spec: gardencorev1beta1.ShootSpec{
-				SecretBindingName: new(secretBinding.Name),
+				CredentialsBindingName: new(credentialsBinding.Name),
 				CloudProfile: &gardencorev1beta1.CloudProfileReference{
 					Kind: "CloudProfile",
 					Name: "cloudprofile1",

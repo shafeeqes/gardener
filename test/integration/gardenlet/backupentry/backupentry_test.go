@@ -205,7 +205,7 @@ var _ = Describe("BackupEntry controller tests", func() {
 				UID:       "foo",
 			},
 			Spec: gardencorev1beta1.ShootSpec{
-				SecretBindingName: new("test-sb"),
+				CredentialsBindingName: new("test-sb"),
 				CloudProfile: &gardencorev1beta1.CloudProfileReference{
 					Kind: "CloudProfile",
 					Name: "cloudprofile1",

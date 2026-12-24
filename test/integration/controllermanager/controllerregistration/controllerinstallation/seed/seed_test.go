@@ -45,7 +45,7 @@ var _ = Describe("ControllerInstallation-Seed controller test", func() {
 				Labels:       map[string]string{testID: testRunID},
 			},
 			Spec: gardencorev1beta1.ShootSpec{
-				SecretBindingName: new("my-provider-account"),
+				CredentialsBindingName: new("my-provider-account"),
 				CloudProfile: &gardencorev1beta1.CloudProfileReference{
 					Kind: "CloudProfile",
 					Name: "test-cloudprofile",
@@ -1051,7 +1051,7 @@ var _ = Describe("ControllerInstallation-Seed controller test", func() {
 					Labels:    map[string]string{testID: testRunID},
 				},
 				Spec: gardencorev1beta1.ShootSpec{
-					SecretBindingName: new("my-provider-account"),
+					CredentialsBindingName: new("my-provider-account"),
 					CloudProfile: &gardencorev1beta1.CloudProfileReference{
 						Kind: "CloudProfile",
 						Name: "test-cloudprofile",

@@ -20,6 +20,7 @@ import (
 	v1beta1constants "github.com/gardener/gardener/pkg/apis/core/v1beta1/constants"
 	extensionsv1alpha1 "github.com/gardener/gardener/pkg/apis/extensions/v1alpha1"
 	resourcesv1alpha1 "github.com/gardener/gardener/pkg/apis/resources/v1alpha1"
+	securityv1alpha1 "github.com/gardener/gardener/pkg/apis/security/v1alpha1"
 	"github.com/gardener/gardener/pkg/features"
 	gardenerutils "github.com/gardener/gardener/pkg/utils/gardener"
 	"github.com/gardener/gardener/pkg/utils/test"
@@ -31,7 +32,7 @@ var _ = Describe("Shoot Care controller tests", func() {
 	var (
 		seedNamespace             *corev1.Namespace
 		secret                    *corev1.Secret
-		secretBinding             *gardencorev1beta1.SecretBinding
+		credentialsBinding        *securityv1alpha1.CredentialsBinding
 		shoot                     *gardencorev1beta1.Shoot
 		cluster                   *extensionsv1alpha1.Cluster
 		requiredControlPlaneETCDs = []string{
@@ -55,14 +56,14 @@ var _ = Describe("Shoot Care controller tests", func() {
 				Labels:    map[string]string{testID: testRunID},
 			},
 		}
-		secretBinding = &gardencorev1beta1.SecretBinding{
+		credentialsBinding = &securityv1alpha1.CredentialsBinding{
 			ObjectMeta: metav1.ObjectMeta{
 				Name:      "secretbinding-" + testRunID,
 				Namespace: testNamespace.Name,
 				Labels:    map[string]string{testID: testRunID},
 			},
-			SecretRef: corev1.SecretReference{Name: secret.Name},
-			Provider:  &gardencorev1beta1.SecretBindingProvider{Type: "foo"},
+			CredentialsRef: corev1.ObjectReference{APIVersion: "v1", Kind: "Secret", Name: secret.Name},
+			Provider:       securityv1alpha1.CredentialsBindingProvider{Type: "foo"},
 		}
 		shoot = &gardencorev1beta1.Shoot{
 			ObjectMeta: metav1.ObjectMeta{
@@ -71,7 +72,7 @@ var _ = Describe("Shoot Care controller tests", func() {
 				Labels:    map[string]string{testID: testRunID},
 			},
 			Spec: gardencorev1beta1.ShootSpec{
-				SecretBindingName: new(secretBinding.Name),
+				CredentialsBindingName: new(credentialsBinding.Name),
 				CloudProfile: &gardencorev1beta1.CloudProfileReference{
 					Kind: "CloudProfile",
 					Name: "cloudprofile1",
@@ -183,7 +184,7 @@ var _ = Describe("Shoot Care controller tests", func() {
 
 		Context("Workerless Shoot", func() {
 			BeforeEach(func() {
-				shoot.Spec.SecretBindingName = nil
+				shoot.Spec.CredentialsBindingName = nil
 				shoot.Spec.Networking = nil
 				shoot.Spec.Provider.Workers = nil
 			})
@@ -210,17 +211,17 @@ var _ = Describe("Shoot Care controller tests", func() {
 			Expect(testClient.Create(ctx, secret)).To(Succeed())
 			log.Info("Created Secret for test", "secret", secret.Name)
 
-			By("Create SecretBinding")
-			Expect(testClient.Create(ctx, secretBinding)).To(Succeed())
-			log.Info("Created SecretBinding for test", "secretBinding", secretBinding.Name)
+			By("Create CredentialsBinding")
+			Expect(testClient.Create(ctx, credentialsBinding)).To(Succeed())
+			log.Info("Created CredentialsBinding for test", "credentialsBinding", credentialsBinding.Name)
 
 			DeferCleanup(func() {
-				By("Delete SecretBinding")
-				Expect(testClient.Delete(ctx, secretBinding)).To(Succeed())
+				By("Delete CredentialsBinding")
+				Expect(testClient.Delete(ctx, credentialsBinding)).To(Succeed())
 
-				By("Ensure SecretBinding is gone")
+				By("Ensure CredentialsBinding is gone")
 				Eventually(func() error {
-					return mgrClient.Get(ctx, client.ObjectKeyFromObject(secretBinding), secretBinding)
+					return mgrClient.Get(ctx, client.ObjectKeyFromObject(credentialsBinding), credentialsBinding)
 				}).Should(BeNotFoundError())
 
 				By("Delete Secret")
@@ -281,7 +282,7 @@ var _ = Describe("Shoot Care controller tests", func() {
 			Context("Workerless Shoot", func() {
 				BeforeEach(func() {
 					shoot.Spec.Provider.Workers = nil
-					shoot.Spec.SecretBindingName = nil
+					shoot.Spec.CredentialsBindingName = nil
 					shoot.Spec.Networking = &gardencorev1beta1.Networking{
 						Services: new("10.0.0.0/16"),
 					}
@@ -333,7 +334,7 @@ var _ = Describe("Shoot Care controller tests", func() {
 			Context("Workerless Shoot", func() {
 				BeforeEach(func() {
 					shoot.Spec.Provider.Workers = nil
-					shoot.Spec.SecretBindingName = nil
+					shoot.Spec.CredentialsBindingName = nil
 					shoot.Spec.Networking = &gardencorev1beta1.Networking{
 						Services: new("10.0.0.0/16"),
 					}
@@ -464,7 +465,7 @@ var _ = Describe("Shoot Care controller tests", func() {
 			Context("Workerless Shoot", func() {
 				BeforeEach(func() {
 					shoot.Spec.Provider.Workers = nil
-					shoot.Spec.SecretBindingName = nil
+					shoot.Spec.CredentialsBindingName = nil
 					shoot.Spec.Networking = &gardencorev1beta1.Networking{
 						Services: new("10.0.0.0/16"),
 					}
@@ -565,7 +566,7 @@ var _ = Describe("Shoot Care controller tests", func() {
 			Context("Workerless Shoot", func() {
 				BeforeEach(func() {
 					shoot.Spec.Provider.Workers = nil
-					shoot.Spec.SecretBindingName = nil
+					shoot.Spec.CredentialsBindingName = nil
 					shoot.Spec.Networking = &gardencorev1beta1.Networking{
 						Services: new("10.0.0.0/16"),
 					}

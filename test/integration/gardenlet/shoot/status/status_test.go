@@ -53,8 +53,8 @@ var _ = Describe("Shoot Status controller tests", func() {
 				},
 			},
 			Spec: gardencorev1beta1.ShootSpec{
-				SeedName:          &seedName,
-				SecretBindingName: new("test-sb"),
+				SeedName:               &seedName,
+				CredentialsBindingName: new("test-sb"),
 				CloudProfile: &gardencorev1beta1.CloudProfileReference{
 					Kind: "CloudProfile",
 					Name: "test-cloudprofile",

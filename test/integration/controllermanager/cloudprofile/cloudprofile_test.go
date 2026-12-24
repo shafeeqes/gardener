@@ -76,8 +76,8 @@ var _ = DescribeTableSubtree("CloudProfile controller tests", func(isCapabilitie
 				Namespace:    testNamespace.Name,
 			},
 			Spec: gardencorev1beta1.ShootSpec{
-				SecretBindingName: new("my-provider-account"),
-				Region:            "foo-region",
+				CredentialsBindingName: new("my-provider-account"),
+				Region:                 "foo-region",
 				Provider: gardencorev1beta1.Provider{
 					Type: cloudProfile.Spec.Type,
 					Workers: []gardencorev1beta1.Worker{

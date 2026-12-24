@@ -124,7 +124,7 @@ var _ = Describe("Bastion controller tests", func() {
 				Labels:       map[string]string{testID: testRunID},
 			},
 			Spec: gardencorev1beta1.ShootSpec{
-				SecretBindingName: new("my-provider-account"),
+				CredentialsBindingName: new("my-provider-account"),
 				CloudProfile: &gardencorev1beta1.CloudProfileReference{
 					Kind: "CloudProfile",
 					Name: "test-cloudprofile",

@@ -23,7 +23,6 @@ var _ = Describe("SecretBinding controller test", func() {
 		secret        *corev1.Secret
 		quota         *gardencorev1beta1.Quota
 		secretBinding *gardencorev1beta1.SecretBinding
-		shoot         *gardencorev1beta1.Shoot
 	)
 
 	BeforeEach(func() {
@@ -68,57 +67,9 @@ var _ = Describe("SecretBinding controller test", func() {
 			}},
 		}
 
-		shoot = &gardencorev1beta1.Shoot{
-			ObjectMeta: metav1.ObjectMeta{
-				GenerateName: "test-",
-				Namespace:    testNamespace.Name,
-			},
-			Spec: gardencorev1beta1.ShootSpec{
-				CloudProfile: &gardencorev1beta1.CloudProfileReference{
-					Kind: "CloudProfile",
-					Name: "test-cloudprofile",
-				},
-
-				SecretBindingName: new(secretBinding.Name),
-				Region:            "foo-region",
-				Provider: gardencorev1beta1.Provider{
-					Type: "test-provider",
-					Workers: []gardencorev1beta1.Worker{
-						{
-							Name:    "cpu-worker",
-							Minimum: 2,
-							Maximum: 2,
-							Machine: gardencorev1beta1.Machine{
-								Type: "large",
-								Image: &gardencorev1beta1.ShootMachineImage{
-									Name:    "some-image",
-									Version: new("1.0.0"),
-								},
-							},
-						},
-					},
-				},
-				Kubernetes: gardencorev1beta1.Kubernetes{Version: "1.31.1"},
-				Networking: &gardencorev1beta1.Networking{Type: new("foo-networking")},
-			},
-		}
 	})
 
 	JustBeforeEach(func() {
-		if shoot != nil {
-			// Create the shoot first and wait until the manager's cache has observed it.
-			// Otherwise, the controller might clean up the SecretBinding too early because it thinks all referencing shoots
-			// are gone. Similar to https://github.com/gardener/gardener/issues/6486
-			By("Create Shoot")
-			Expect(testClient.Create(ctx, shoot)).To(Succeed())
-			log.Info("Created Shoot for test", "shoot", client.ObjectKeyFromObject(shoot))
-
-			By("Wait until manager has observed shoot")
-			Eventually(func() error {
-				return mgrClient.Get(ctx, client.ObjectKeyFromObject(shoot), &gardencorev1beta1.Shoot{})
-			}).Should(Succeed())
-		}
-
 		By("Create Secret")
 		Expect(testClient.Create(ctx, secret)).To(Succeed())
 		log.Info("Created Secret for test", "secret", client.ObjectKeyFromObject(secret))
@@ -132,12 +83,6 @@ var _ = Describe("SecretBinding controller test", func() {
 		log.Info("Created SecretBinding for test", "secretBinding", client.ObjectKeyFromObject(secretBinding))
 
 		DeferCleanup(func() {
-			if shoot != nil {
-				// delete the shoot first, otherwise SecretBinding will not be released
-				By("Delete Shoot")
-				Expect(testClient.Delete(ctx, shoot)).To(Or(Succeed(), BeNotFoundError()))
-			}
-
 			By("Delete SecretBinding")
 			Expect(testClient.Delete(ctx, secretBinding)).To(Or(Succeed(), BeNotFoundError()))
 			Eventually(func() error {
@@ -158,11 +103,7 @@ var _ = Describe("SecretBinding controller test", func() {
 		})
 	})
 
-	Context("no shoot referencing the SecretBinding", func() {
-		BeforeEach(func() {
-			shoot = nil
-		})
-
+	Context("SecretBinding referencing Secret and Quota", func() {
 		It("should add the finalizer and release it on deletion", func() {
 			By("Ensure finalizer got added to SecretBinding")
 			Eventually(func(g Gomega) {
@@ -263,33 +204,4 @@ var _ = Describe("SecretBinding controller test", func() {
 		})
 	})
 
-	Context("shoots referencing the SecretBinding", func() {
-		JustBeforeEach(func() {
-			By("Ensure finalizer got added")
-			Eventually(func(g Gomega) {
-				g.Expect(testClient.Get(ctx, client.ObjectKeyFromObject(secretBinding), secretBinding)).To(Succeed())
-				g.Expect(secretBinding.Finalizers).To(ConsistOf("gardener"))
-			}).Should(Succeed())
-
-			By("Delete SecretBinding")
-			Expect(testClient.Delete(ctx, secretBinding)).To(Succeed())
-		})
-
-		It("should add the finalizer and not release it on deletion since there is still referencing shoot", func() {
-			By("Ensure SecretBinding is not released")
-			Consistently(func() error {
-				return testClient.Get(ctx, client.ObjectKeyFromObject(secretBinding), secretBinding)
-			}).Should(Succeed())
-		})
-
-		It("should add the finalizer and release it on deletion after the shoot got deleted", func() {
-			By("Delete Shoot")
-			Expect(testClient.Delete(ctx, shoot)).To(Succeed())
-
-			By("Ensure SecretBinding is released")
-			Eventually(func() error {
-				return testClient.Get(ctx, client.ObjectKeyFromObject(secretBinding), secretBinding)
-			}).Should(BeNotFoundError())
-		})
-	})
 })

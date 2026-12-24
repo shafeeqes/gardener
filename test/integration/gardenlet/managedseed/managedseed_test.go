@@ -19,6 +19,7 @@ import (
 	v1beta1helper "github.com/gardener/gardener/pkg/api/core/v1beta1/helper"
 	gardenletconfigv1alpha1 "github.com/gardener/gardener/pkg/apis/config/gardenlet/v1alpha1"
 	gardencorev1beta1 "github.com/gardener/gardener/pkg/apis/core/v1beta1"
+	securityv1alpha1 "github.com/gardener/gardener/pkg/apis/security/v1alpha1"
 	"github.com/gardener/gardener/pkg/apis/seedmanagement/encoding"
 	seedmanagementv1alpha1 "github.com/gardener/gardener/pkg/apis/seedmanagement/v1alpha1"
 	"github.com/gardener/gardener/pkg/utils"
@@ -30,7 +31,7 @@ var _ = Describe("ManagedSeed controller test", func() {
 		shoot                    *gardencorev1beta1.Shoot
 		managedSeed              *seedmanagementv1alpha1.ManagedSeed
 		shootKubeconfigSecret    *corev1.Secret
-		shootSecretBinding       *gardencorev1beta1.SecretBinding
+		shootCredentialsBinding  *securityv1alpha1.CredentialsBinding
 		shootCloudProviderSecret *corev1.Secret
 		backupSecret             *corev1.Secret
 		backupSecretName         string
@@ -189,31 +190,33 @@ var _ = Describe("ManagedSeed controller test", func() {
 			}).Should(BeNotFoundError())
 		})
 
-		By("Create SecretBinding for shoot")
-		shootSecretBinding = &gardencorev1beta1.SecretBinding{
+		By("Create CredentialsBinding for shoot")
+		shootCredentialsBinding = &securityv1alpha1.CredentialsBinding{
 			ObjectMeta: metav1.ObjectMeta{
 				GenerateName: "test-",
 				Namespace:    gardenNamespaceGarden.Name,
 				Labels:       map[string]string{testID: testRunID},
 			},
-			Provider: &gardencorev1beta1.SecretBindingProvider{
+			Provider: securityv1alpha1.CredentialsBindingProvider{
 				Type: "providerType",
 			},
-			SecretRef: corev1.SecretReference{
-				Name:      shootCloudProviderSecret.Name,
-				Namespace: shootCloudProviderSecret.Namespace,
+			CredentialsRef: corev1.ObjectReference{
+				APIVersion: "v1",
+				Kind:       "Secret",
+				Name:       shootCloudProviderSecret.Name,
+				Namespace:  shootCloudProviderSecret.Namespace,
 			},
 		}
-		Expect(testClient.Create(ctx, shootSecretBinding)).To(Succeed())
-		log.Info("Created SecretBinding for shoot", "secretbinding", client.ObjectKeyFromObject(shootSecretBinding))
+		Expect(testClient.Create(ctx, shootCredentialsBinding)).To(Succeed())
+		log.Info("Created CredentialsBinding for shoot", "credentialsBinding", client.ObjectKeyFromObject(shootCredentialsBinding))
 
 		DeferCleanup(func() {
-			By("Delete shoot SecretBinding")
-			Expect(client.IgnoreNotFound(testClient.Delete(ctx, shootSecretBinding))).To(Succeed())
+			By("Delete shoot CredentialsBinding")
+			Expect(client.IgnoreNotFound(testClient.Delete(ctx, shootCredentialsBinding))).To(Succeed())
 
-			By("Wait for shoot SecretBinding to be gone")
+			By("Wait for shoot CredentialsBinding to be gone")
 			Eventually(func() error {
-				return mgrClient.Get(ctx, client.ObjectKeyFromObject(shootSecretBinding), shootSecretBinding)
+				return mgrClient.Get(ctx, client.ObjectKeyFromObject(shootCredentialsBinding), shootCredentialsBinding)
 			}).Should(BeNotFoundError())
 		})
 
@@ -242,7 +245,7 @@ var _ = Describe("ManagedSeed controller test", func() {
 		})
 
 		By("Create Shoot")
-		shoot.Spec.SecretBindingName = new(shootSecretBinding.Name)
+		shoot.Spec.CredentialsBindingName = new(shootCredentialsBinding.Name)
 		Expect(testClient.Create(ctx, shoot)).To(Succeed())
 		log.Info("Created Shoot for test", "shoot", client.ObjectKeyFromObject(shoot))
 

@@ -98,7 +98,7 @@ var _ = Describe("Project Stale controller tests", func() {
 					Labels:       map[string]string{testID: testRunID},
 				},
 				Spec: gardencorev1beta1.ShootSpec{
-					SecretBindingName: new("mysecretbinding"),
+					CredentialsBindingName: new("mysecretbinding"),
 					CloudProfile: &gardencorev1beta1.CloudProfileReference{
 						Kind: "CloudProfile",
 						Name: "cloudprofile1",
@@ -155,44 +155,6 @@ var _ = Describe("Project Stale controller tests", func() {
 			Expect(testClient.Create(ctx, backupEntry)).To(Succeed())
 			DeferCleanup(func() {
 				Expect(testClient.Delete(ctx, backupEntry)).To(Succeed())
-			})
-		})
-
-		It("project in use by a Secret through SecretBinding", func() {
-			secret := &corev1.Secret{
-				ObjectMeta: metav1.ObjectMeta{
-					GenerateName: "test-",
-					Namespace:    testNamespace.Name,
-					Labels: map[string]string{
-						testID:                                   testRunID,
-						"reference.gardener.cloud/secretbinding": "true",
-					},
-				},
-			}
-
-			Expect(testClient.Create(ctx, secret)).To(Succeed())
-			DeferCleanup(func() {
-				Expect(testClient.Delete(ctx, secret)).To(Succeed())
-			})
-
-			secretBinding := &gardencorev1beta1.SecretBinding{
-				ObjectMeta: metav1.ObjectMeta{
-					GenerateName: "test-",
-					Namespace:    testNamespace.Name,
-					Labels:       map[string]string{testID: testRunID},
-				},
-				SecretRef: corev1.SecretReference{
-					Name:      secret.Name,
-					Namespace: secret.Namespace,
-				},
-				Provider: &gardencorev1beta1.SecretBindingProvider{
-					Type: "provider",
-				},
-			}
-
-			Expect(testClient.Create(ctx, secretBinding)).To(Succeed())
-			DeferCleanup(func() {
-				Expect(testClient.Delete(ctx, secretBinding)).To(Succeed())
 			})
 		})
 
@@ -256,17 +218,19 @@ var _ = Describe("Project Stale controller tests", func() {
 				Expect(testClient.Delete(ctx, quota)).To(Succeed())
 			})
 
-			secretBinding := &gardencorev1beta1.SecretBinding{
+			credentialsBinding := &securityv1alpha1.CredentialsBinding{
 				ObjectMeta: metav1.ObjectMeta{
 					GenerateName: "test-",
 					Namespace:    testNamespace.Name,
 					Labels:       map[string]string{testID: testRunID},
 				},
-				SecretRef: corev1.SecretReference{
-					Name:      "foo",
-					Namespace: "foo",
+				CredentialsRef: corev1.ObjectReference{
+					APIVersion: "v1",
+					Kind:       "Secret",
+					Name:       "foo",
+					Namespace:  "foo",
 				},
-				Provider: &gardencorev1beta1.SecretBindingProvider{
+				Provider: securityv1alpha1.CredentialsBindingProvider{
 					Type: "provider",
 				},
 				Quotas: []corev1.ObjectReference{{
@@ -275,9 +239,9 @@ var _ = Describe("Project Stale controller tests", func() {
 				}},
 			}
 
-			Expect(testClient.Create(ctx, secretBinding)).To(Succeed())
+			Expect(testClient.Create(ctx, credentialsBinding)).To(Succeed())
 			DeferCleanup(func() {
-				Expect(testClient.Delete(ctx, secretBinding)).To(Succeed())
+				Expect(testClient.Delete(ctx, credentialsBinding)).To(Succeed())
 			})
 		})
 	})
