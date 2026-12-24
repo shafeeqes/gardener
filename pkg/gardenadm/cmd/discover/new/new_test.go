@@ -71,7 +71,7 @@ var _ = Describe("New", func() {
 		Expect(fakeClient.Create(ctx, resources.Project)).To(Succeed())
 		Expect(fakeClient.Create(ctx, resources.Secret)).To(Succeed())
 		Expect(fakeClient.Create(ctx, resources.SecretDNS)).To(Succeed())
-		Expect(fakeClient.Create(ctx, resources.SecretBinding)).To(Succeed())
+		Expect(fakeClient.Create(ctx, resources.CredentialsBinding)).To(Succeed())
 		Expect(fakeClient.Create(ctx, resources.CloudProfile)).To(Succeed())
 		Expect(fakeClient.Create(ctx, resources.ControllerDeploymentProvider)).To(Succeed())
 		Expect(fakeClient.Create(ctx, resources.ControllerRegistrationProvider)).To(Succeed())
@@ -102,7 +102,7 @@ var _ = Describe("New", func() {
 				ContainSubstring("Exported Project/"+resources.Project.Name),
 				ContainSubstring("Exported Secret/"+resources.Secret.Name),
 				ContainSubstring("Exported Secret/"+resources.SecretDNS.Name),
-				ContainSubstring("Exported SecretBinding/"+resources.SecretBinding.Name),
+				ContainSubstring("Exported CredentialsBinding/"+resources.CredentialsBinding.Name),
 				ContainSubstring("Exported CloudProfile/"+resources.CloudProfile.Name),
 				ContainSubstring("Exported ControllerDeployment/"+resources.ControllerDeploymentProvider.Name),
 				ContainSubstring("Exported ControllerRegistration/"+resources.ControllerRegistrationProvider.Name),
@@ -121,7 +121,7 @@ var _ = Describe("New", func() {
 				fmt.Sprintf("project-%s.yaml", resources.Project.Name),
 				fmt.Sprintf("secret-%s.yaml", resources.Secret.Name),
 				fmt.Sprintf("secret-%s.yaml", resources.SecretDNS.Name),
-				fmt.Sprintf("secretbinding-%s.yaml", resources.SecretBinding.Name),
+				fmt.Sprintf("credentialsbinding-%s.yaml", resources.CredentialsBinding.Name),
 				fmt.Sprintf("cloudprofile-%s.yaml", resources.CloudProfile.Name),
 				fmt.Sprintf("controllerdeployment-%s.yaml", resources.ControllerDeploymentProvider.Name),
 				fmt.Sprintf("controllerregistration-%s.yaml", resources.ControllerRegistrationProvider.Name),

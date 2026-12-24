@@ -70,7 +70,6 @@ var _ = Describe("Resources", func() {
 			Expect(resources.Secrets).To(HaveLen(2))
 			Expect(resources.Secrets[0].Name).To(Equal("secret1"))
 			Expect(resources.Secrets[1].Name).To(Equal("secret2"))
-			Expect(resources.SecretBinding.Name).To(Equal("secretBinding"))
 			Expect(resources.CredentialsBinding.Name).To(Equal("credentialsBinding"))
 			Expect(resources.WorkloadIdentities[0].Name).To(Equal("workloadIdentity1"))
 			Expect(resources.WorkloadIdentities[1].Name).To(Equal("workloadIdentity2"))
@@ -151,16 +150,6 @@ var _ = Describe("Resources", func() {
 
 				_, err := gardenadm.ReadManifests(log, fsys)
 				Expect(err).To(MatchError(ContainSubstring("found more than one *gardencorev1beta1.ShootState resource")))
-			})
-		})
-
-		Describe("SecretBinding", func() {
-			It("should return an error", func() {
-				createSecretBinding(fsys, "secretBinding1")
-				createSecretBinding(fsys, "secretBinding2")
-
-				_, err := gardenadm.ReadManifests(log, fsys)
-				Expect(err).To(MatchError(ContainSubstring("found more than one *gardencorev1beta1.SecretBinding resource")))
 			})
 		})
 

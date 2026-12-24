@@ -323,9 +323,6 @@ func initializeFakeGardenResources(
 		objects = append(objects, workloadIdentity.DeepCopy())
 	}
 
-	if resources.SecretBinding != nil {
-		objects = append(objects, resources.SecretBinding.DeepCopy())
-	}
 	if resources.CredentialsBinding != nil {
 		objects = append(objects, resources.CredentialsBinding.DeepCopy())
 	}

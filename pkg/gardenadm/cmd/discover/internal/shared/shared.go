@@ -43,7 +43,7 @@ func RunForShoot(
 	shoot *gardencorev1beta1.Shoot,
 	fetchBackupResources bool,
 ) error {
-	binding, err := secretBindingForShoot(ctx, c, shoot)
+	credentialsBinding, err := credentialsBindingForShoot(ctx, c, shoot)
 	if err != nil {
 		return fmt.Errorf("failed reading binding for shoot: %w", err)
 	}
@@ -73,13 +73,8 @@ func RunForShoot(
 
 	g := graph.New(opts.Log, c, true)
 	g.HandleShootCreateOrUpdate(ctx, shoot)
-	if binding != nil {
-		switch b := binding.(type) {
-		case *gardencorev1beta1.SecretBinding:
-			g.HandleSecretBindingCreateOrUpdate(b)
-		case *securityv1alpha1.CredentialsBinding:
-			g.HandleCredentialsBindingCreateOrUpdate(b)
-		}
+	if credentialsBinding != nil {
+		g.HandleCredentialsBindingCreateOrUpdate(credentialsBinding)
 	}
 	if backupEntry != nil {
 		g.HandleBackupEntryCreateOrUpdate(backupEntry)
@@ -133,19 +128,13 @@ func RunForShoot(
 	return flow.Parallel(taskFns...)(ctx)
 }
 
-func secretBindingForShoot(ctx context.Context, c client.Client, shoot *gardencorev1beta1.Shoot) (client.Object, error) {
-	switch {
-	case shoot.Spec.SecretBindingName != nil:
-		secretBinding := &gardencorev1beta1.SecretBinding{ObjectMeta: metav1.ObjectMeta{Name: *shoot.Spec.SecretBindingName, Namespace: shoot.Namespace}}
-		return secretBinding, c.Get(ctx, client.ObjectKeyFromObject(secretBinding), secretBinding)
-
-	case shoot.Spec.CredentialsBindingName != nil:
-		credentialsBinding := &securityv1alpha1.CredentialsBinding{ObjectMeta: metav1.ObjectMeta{Name: *shoot.Spec.CredentialsBindingName, Namespace: shoot.Namespace}}
-		return credentialsBinding, c.Get(ctx, client.ObjectKeyFromObject(credentialsBinding), credentialsBinding)
-
-	default:
+func credentialsBindingForShoot(ctx context.Context, c client.Client, shoot *gardencorev1beta1.Shoot) (*securityv1alpha1.CredentialsBinding, error) {
+	if shoot.Spec.CredentialsBindingName == nil {
 		return nil, nil
 	}
+
+	credentialsBinding := &securityv1alpha1.CredentialsBinding{ObjectMeta: metav1.ObjectMeta{Name: *shoot.Spec.CredentialsBindingName, Namespace: shoot.Namespace}}
+	return credentialsBinding, c.Get(ctx, client.ObjectKeyFromObject(credentialsBinding), credentialsBinding)
 }
 
 func backupResourcesForShoot(ctx context.Context, c client.Client, shoot *gardencorev1beta1.Shoot) (*gardencorev1beta1.BackupEntry, *gardencorev1beta1.BackupBucket, error) {

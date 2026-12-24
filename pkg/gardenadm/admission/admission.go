@@ -174,9 +174,6 @@ func buildGardenerCoreObjects(resources *gardenadm.Resources) []runtime.Object {
 	for _, obj := range resources.ControllerDeployments {
 		objects = append(objects, obj)
 	}
-	if resources.SecretBinding != nil {
-		objects = append(objects, resources.SecretBinding)
-	}
 	return objects
 }
 

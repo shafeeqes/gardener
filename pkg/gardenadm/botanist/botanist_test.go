@@ -236,12 +236,11 @@ metadata:
 			Expect(b.GardenClient.Get(ctx, client.ObjectKey{Name: "secret-dns"}, &corev1.Secret{})).To(Succeed())
 		})
 
-		It("should create the secret binding and credentials binding", func() {
+		It("should create the credentials binding", func() {
 			b, err := NewGardenadmBotanistFromResources(ctx, log, nil, readResources(), true)
 			Expect(err).NotTo(HaveOccurred())
 
 			Expect(b.GardenClient.Get(ctx, client.ObjectKey{Name: "provider-account"}, &corev1.Secret{})).To(Succeed())
-			Expect(b.GardenClient.Get(ctx, client.ObjectKey{Name: "provider-account"}, &gardencorev1beta1.SecretBinding{})).To(Succeed())
 			Expect(b.GardenClient.Get(ctx, client.ObjectKey{Name: "provider-account"}, &securityv1alpha1.CredentialsBinding{})).To(Succeed())
 		})
 
@@ -496,18 +495,6 @@ apiVersion: v1
 kind: Secret
 metadata:
   name: provider-account
-`)}
-
-	fsys[dir+"/secretbinding.yaml"] = &fstest.MapFile{Data: []byte(`---
-apiVersion: core.gardener.cloud/v1beta1
-kind: SecretBinding
-metadata:
-  name: provider-account
-provider:
-  type: local
-secretRef:
-  name: provider-account
-quotas: []
 `)}
 
 	fsys[dir+"/credentialsbinding.yaml"] = &fstest.MapFile{Data: []byte(`---

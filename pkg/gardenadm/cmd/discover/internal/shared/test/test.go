@@ -13,6 +13,7 @@ import (
 
 	gardencorev1 "github.com/gardener/gardener/pkg/apis/core/v1"
 	gardencorev1beta1 "github.com/gardener/gardener/pkg/apis/core/v1beta1"
+	securityv1alpha1 "github.com/gardener/gardener/pkg/apis/security/v1alpha1"
 )
 
 // Resources is the bundle of resources used by the discover subcommand tests.
@@ -21,7 +22,7 @@ type Resources struct {
 	Project                        *gardencorev1beta1.Project
 	Secret                         *corev1.Secret
 	SecretDNS                      *corev1.Secret
-	SecretBinding                  *gardencorev1beta1.SecretBinding
+	CredentialsBinding             *securityv1alpha1.CredentialsBinding
 	CloudProfile                   *gardencorev1beta1.CloudProfile
 	ControllerDeploymentProvider   *gardencorev1.ControllerDeployment
 	ControllerRegistrationProvider *gardencorev1beta1.ControllerRegistration
@@ -74,14 +75,16 @@ func NewResources() *Resources {
 			Namespace: namespaceName,
 		},
 	}
-	secretBinding := &gardencorev1beta1.SecretBinding{
+	credentialsBinding := &securityv1alpha1.CredentialsBinding{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:      "test-secret-binding",
+			Name:      "test-credentials-binding",
 			Namespace: namespaceName,
 		},
-		SecretRef: corev1.SecretReference{
-			Name:      secret.Name,
-			Namespace: secret.Namespace,
+		CredentialsRef: corev1.ObjectReference{
+			APIVersion: "v1",
+			Kind:       "Secret",
+			Name:       secret.Name,
+			Namespace:  secret.Namespace,
 		},
 	}
 	cloudProfile := &gardencorev1beta1.CloudProfile{
@@ -201,7 +204,7 @@ func NewResources() *Resources {
 			Namespace: namespaceName,
 		},
 		Spec: gardencorev1beta1.ShootSpec{
-			SecretBindingName: &secretBinding.Name,
+			CredentialsBindingName: &credentialsBinding.Name,
 			CloudProfile: &gardencorev1beta1.CloudProfileReference{
 				Kind: "CloudProfile",
 				Name: cloudProfile.Name,
@@ -242,7 +245,7 @@ func NewResources() *Resources {
 		Project:                        project,
 		Secret:                         secret,
 		SecretDNS:                      secretDNS,
-		SecretBinding:                  secretBinding,
+		CredentialsBinding:             credentialsBinding,
 		CloudProfile:                   cloudProfile,
 		ControllerDeploymentProvider:   controllerDeploymentProvider,
 		ControllerRegistrationProvider: controllerRegistrationProvider,

@@ -316,13 +316,6 @@ func prepareGardenerResources(ctx context.Context, b *botanist.GardenadmBotanist
 	}
 	b.Logger.Info("WorkloadIdentity resources ensured in garden cluster")
 
-	if b.Resources.SecretBinding != nil {
-		if err := b.GardenClient.Create(ctx, b.Resources.SecretBinding.DeepCopy()); client.IgnoreAlreadyExists(err) != nil {
-			return fmt.Errorf("failed creating SecretBinding resource %s in garden cluster: %w", client.ObjectKeyFromObject(b.Resources.SecretBinding), err)
-		}
-		b.Logger.Info("SecretBinding resource ensured in garden cluster")
-	}
-
 	if b.Resources.CredentialsBinding != nil {
 		if err := b.GardenClient.Create(ctx, b.Resources.CredentialsBinding.DeepCopy()); client.IgnoreAlreadyExists(err) != nil {
 			return fmt.Errorf("failed creating CredentialsBinding resource %s in garden cluster: %w", client.ObjectKeyFromObject(b.Resources.CredentialsBinding), err)

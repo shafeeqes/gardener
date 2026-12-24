@@ -56,7 +56,6 @@ type Resources struct {
 	ControllerDeployments   []*gardencorev1.ControllerDeployment
 	ConfigMaps              []*corev1.ConfigMap
 	Secrets                 []*corev1.Secret
-	SecretBinding           *gardencorev1beta1.SecretBinding
 	CredentialsBinding      *securityv1alpha1.CredentialsBinding
 	WorkloadIdentities      []*securityv1alpha1.WorkloadIdentity
 }
@@ -132,12 +131,6 @@ func ReadManifests(log logr.Logger, fsys fs.FS) (Resources, error) {
 
 			case *corev1.Secret:
 				resources.Secrets = append(resources.Secrets, typedObj)
-
-			case *gardencorev1beta1.SecretBinding:
-				if resources.SecretBinding != nil {
-					return fmt.Errorf("found more than one *gardencorev1beta1.SecretBinding resource, but only one is allowed")
-				}
-				resources.SecretBinding = typedObj
 
 			case *securityv1alpha1.CredentialsBinding:
 				if resources.CredentialsBinding != nil {
