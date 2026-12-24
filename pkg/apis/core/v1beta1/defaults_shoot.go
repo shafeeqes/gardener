@@ -47,7 +47,7 @@ func SetDefaults_Shoot(obj *Shoot) {
 		obj.Spec.Networking = &Networking{}
 	}
 
-	unmanagedSelfHosted := obj.Spec.CredentialsBindingName == nil && obj.Spec.SecretBindingName == nil &&
+	unmanagedSelfHosted := obj.Spec.CredentialsBindingName == nil &&
 		slices.ContainsFunc(obj.Spec.Provider.Workers, func(worker Worker) bool { return worker.ControlPlane != nil })
 
 	for i, worker := range obj.Spec.Provider.Workers {
@@ -180,7 +180,7 @@ func SetDefaults_Shoot(obj *Shoot) {
 			}
 		}
 
-		if obj.Spec.Maintenance.AutoUpdate.MachineImageVersion == nil && (obj.Spec.CredentialsBindingName != nil || obj.Spec.SecretBindingName != nil) {
+		if obj.Spec.Maintenance.AutoUpdate.MachineImageVersion == nil && obj.Spec.CredentialsBindingName != nil {
 			obj.Spec.Maintenance.AutoUpdate.MachineImageVersion = new(true)
 		}
 

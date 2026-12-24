@@ -715,7 +715,7 @@ func IsShootSelfHosted(workers []gardencorev1beta1.Worker) bool {
 
 // HasManagedInfrastructure returns true if the shoot's infrastructure (network, machines, etc.) is managed by Gardener.
 func HasManagedInfrastructure(shoot *gardencorev1beta1.Shoot) bool {
-	return shoot.Spec.CredentialsBindingName != nil || shoot.Spec.SecretBindingName != nil
+	return shoot.Spec.CredentialsBindingName != nil
 }
 
 // ControlPlaneExposureForShoot returns the control plane exposure configuration for the shoot,

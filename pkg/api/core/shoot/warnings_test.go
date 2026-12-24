@@ -270,17 +270,6 @@ var _ = Describe("Warnings", func() {
 			Expect(GetWarnings(ctx, shoot, nil, credentialsRotationInterval, nil)).To(ConsistOf(ContainSubstring("Operation rotate-ssh-keypair is deprecated.")))
 		})
 
-		DescribeTable("spec.secretBindingName",
-			func(secretBindingName *string, matcher gomegatypes.GomegaMatcher) {
-				shoot.Spec.SecretBindingName = secretBindingName
-				Expect(GetWarnings(ctx, shoot, nil, credentialsRotationInterval, nil)).To(matcher)
-			},
-
-			Entry("should return a warning when secretBindingName is set", new("my-secret-binding"),
-				ContainElement(Equal("spec.secretBindingName is deprecated and will be disallowed starting with Kubernetes 1.34. For migration instructions, see: https://github.com/gardener/gardener/blob/master/docs/usage/shoot-operations/secretbinding-to-credentialsbinding-migration.md"))),
-			Entry("should not return a warning when secretBindingName is not set", nil, BeEmpty()),
-		)
-
 		Describe("spec.addons", func() {
 			It("should print a warning when addons are set", func() {
 				shoot.Spec.Addons = &core.Addons{}

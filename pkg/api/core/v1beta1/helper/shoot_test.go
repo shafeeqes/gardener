@@ -1876,18 +1876,13 @@ var _ = Describe("Helper", func() {
 	})
 
 	Describe("#HasManagedInfrastructure", func() {
-		It("should return false when both CredentialsBindingName and SecretBindingName are nil", func() {
-			shoot := &gardencorev1beta1.Shoot{Spec: gardencorev1beta1.ShootSpec{CredentialsBindingName: nil, SecretBindingName: nil}}
+		It("should return false when CredentialsBindingName is nil", func() {
+			shoot := &gardencorev1beta1.Shoot{Spec: gardencorev1beta1.ShootSpec{CredentialsBindingName: nil}}
 			Expect(HasManagedInfrastructure(shoot)).To(BeFalse())
 		})
 
 		It("should return true when CredentialsBindingName is set", func() {
 			shoot := &gardencorev1beta1.Shoot{Spec: gardencorev1beta1.ShootSpec{CredentialsBindingName: new("binding")}}
-			Expect(HasManagedInfrastructure(shoot)).To(BeTrue())
-		})
-
-		It("should return true when SecretBindingName is set", func() {
-			shoot := &gardencorev1beta1.Shoot{Spec: gardencorev1beta1.ShootSpec{SecretBindingName: new("binding")}}
 			Expect(HasManagedInfrastructure(shoot)).To(BeTrue())
 		})
 	})

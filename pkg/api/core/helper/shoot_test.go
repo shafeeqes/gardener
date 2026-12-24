@@ -694,18 +694,13 @@ var _ = Describe("Helper", func() {
 	})
 
 	Describe("#HasManagedInfrastructure", func() {
-		It("should return false when both CredentialsBindingName and SecretBindingName are nil", func() {
-			shoot := &core.Shoot{Spec: core.ShootSpec{CredentialsBindingName: nil, SecretBindingName: nil}}
+		It("should return false when CredentialsBindingName is nil", func() {
+			shoot := &core.Shoot{Spec: core.ShootSpec{CredentialsBindingName: nil}}
 			Expect(HasManagedInfrastructure(shoot)).To(BeFalse())
 		})
 
 		It("should return true when CredentialsBindingName is set", func() {
 			shoot := &core.Shoot{Spec: core.ShootSpec{CredentialsBindingName: new("binding")}}
-			Expect(HasManagedInfrastructure(shoot)).To(BeTrue())
-		})
-
-		It("should return true when SecretBindingName is set", func() {
-			shoot := &core.Shoot{Spec: core.ShootSpec{SecretBindingName: new("binding")}}
 			Expect(HasManagedInfrastructure(shoot)).To(BeTrue())
 		})
 	})
