@@ -1654,8 +1654,8 @@ func ValidateClusterAutoscaler(autoScaler core.ClusterAutoscaler, workers []core
 func ValidateCloudProfileReference(cloudProfileReference *core.CloudProfileReference, cloudProfileName *string, kubernetesVersion string, fldPath *field.Path) field.ErrorList {
 	allErrs := field.ErrorList{}
 
-	if kubernetesVersion != "" && versionutils.ConstraintK8sGreaterEqual134.CheckVersion(kubernetesVersion) && ptr.Deref(cloudProfileName, "") != "" {
-		allErrs = append(allErrs, field.Forbidden(fldPath.Child("cloudProfileName"), "for Kubernetes version >= 1.34, cloudProfileName field is no longer supported, use spec.cloudProfile.name instead"))
+	if ptr.Deref(cloudProfileName, "") != "" {
+		allErrs = append(allErrs, field.Forbidden(fldPath.Child("cloudProfileName"), " cloudProfileName field is no longer supported, use spec.cloudProfile.name instead"))
 	}
 
 	fldPath = fldPath.Child("cloudProfile")

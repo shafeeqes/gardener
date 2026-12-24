@@ -9545,18 +9545,7 @@ var _ = Describe("Shoot Validation Tests", func() {
 				Expect(errList).To(BeEmpty())
 			})
 
-			It("should still allow creation using the cloudProfileName for k8s < v1.34", func() {
-				cloudProfileReference := &core.CloudProfileReference{
-					Kind: "CloudProfile",
-					Name: "my-profile",
-				}
-
-				errList := ValidateCloudProfileReference(cloudProfileReference, new(cloudProfileReference.Name), "v1.33.0", fldPath)
-
-				Expect(errList).To(BeEmpty())
-			})
-
-			It("should not allow creation using the cloudProfileName for k8s >= v1.34", func() {
+			It("should not allow creation using the cloudProfileName", func() {
 				cloudProfileReference := &core.CloudProfileReference{
 					Kind: "CloudProfile",
 					Name: "my-profile",
