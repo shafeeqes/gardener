@@ -11,7 +11,6 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/Masterminds/semver/v3"
 	apiequality "k8s.io/apimachinery/pkg/api/equality"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/validation/field"
@@ -25,7 +24,6 @@ import (
 	v1beta1constants "github.com/gardener/gardener/pkg/apis/core/v1beta1/constants"
 	gardencorev1beta1listers "github.com/gardener/gardener/pkg/client/core/listers/core/v1beta1"
 	"github.com/gardener/gardener/pkg/utils"
-	"github.com/gardener/gardener/pkg/utils/version"
 )
 
 // ImagesContext is a helper struct to consume cloud profile images and their versions.
@@ -78,12 +76,6 @@ func BuildV1beta1CloudProfileReference(shoot *gardencorev1beta1.Shoot) *gardenco
 			cloudProfileReference.Kind = v1beta1constants.CloudProfileReferenceKindCloudProfile
 		}
 		return cloudProfileReference
-	}
-	if len(ptr.Deref(shoot.Spec.CloudProfileName, "")) > 0 {
-		return &gardencorev1beta1.CloudProfileReference{
-			Name: *shoot.Spec.CloudProfileName,
-			Kind: v1beta1constants.CloudProfileReferenceKindCloudProfile,
-		}
 	}
 	return nil
 }
@@ -251,8 +243,7 @@ func getRootCloudProfile(namespacedCloudProfileLister gardencorev1beta1listers.N
 	return nil, fmt.Errorf("unexpected cloudprofile kind %s", cloudProfile.Kind)
 }
 
-// BuildCoreCloudProfileReference determines and returns the CloudProfile reference of the given shoot,
-// depending on the availability of cloudProfileName and cloudProfile.
+// BuildCoreCloudProfileReference determines and returns the CloudProfile reference of the given shoot
 func BuildCoreCloudProfileReference(shoot *core.Shoot) *gardencorev1beta1.CloudProfileReference {
 	if shoot == nil {
 		return nil
@@ -267,62 +258,25 @@ func BuildCoreCloudProfileReference(shoot *core.Shoot) *gardencorev1beta1.CloudP
 		}
 		return cloudProfileV1Beta1
 	}
-	if len(ptr.Deref(shoot.Spec.CloudProfileName, "")) > 0 {
-		return &gardencorev1beta1.CloudProfileReference{
-			Name: *shoot.Spec.CloudProfileName,
-			Kind: v1beta1constants.CloudProfileReferenceKindCloudProfile,
-		}
-	}
 	return nil
 }
 
-// SyncCloudProfileFields handles the coexistence of a Shoot Spec's cloudProfileName and cloudProfile
-// by making sure both fields are synced correctly and appropriate fallback cases are handled.
+// SyncCloudProfileFields defaults an empty cloudProfile kind and, on update, clears a leftover deprecated
+// cloudProfileName that still mirrors cloudProfile.name.
+// TODO: Remove this function together with the deprecated spec.cloudProfileName field.
 func SyncCloudProfileFields(oldShoot, newShoot *core.Shoot) {
 	if newShoot.DeletionTimestamp != nil {
 		return
 	}
 
-	shootK8sVersion, _ := semver.NewVersion(newShoot.Spec.Kubernetes.Version)
-
-	// Starting with k8s v1.34, no more syncing is taking place. Only the cloudprofile kind will be defaulted if unset.
-	if shootK8sVersion != nil && version.ConstraintK8sGreaterEqual134.Check(shootK8sVersion) {
-		// default empty cloudprofile kind to CloudProfile
-		if newShoot.Spec.CloudProfile != nil && newShoot.Spec.CloudProfile.Kind == "" {
-			newShoot.Spec.CloudProfile.Kind = v1beta1constants.CloudProfileReferenceKindCloudProfile
-		}
-		// For update operations, an unchanged cloudProfileName will be set to nil if it equals the value in cloudProfile.name.
-		if oldShoot != nil && newShoot.Spec.CloudProfileName != nil && newShoot.Spec.CloudProfile != nil &&
-			newShoot.Spec.CloudProfile.Kind == v1beta1constants.CloudProfileReferenceKindCloudProfile &&
-			ptr.Deref(newShoot.Spec.CloudProfileName, "") == ptr.Deref(oldShoot.Spec.CloudProfileName, "") &&
-			ptr.Deref(newShoot.Spec.CloudProfileName, "") == newShoot.Spec.CloudProfile.Name {
-			newShoot.Spec.CloudProfileName = nil
-		}
-		return
-	}
-
-	// fill empty cloudProfile field from cloudProfileName, if provided
-	if newShoot.Spec.CloudProfile == nil && newShoot.Spec.CloudProfileName != nil {
-		newShoot.Spec.CloudProfile = &core.CloudProfileReference{
-			Kind: v1beta1constants.CloudProfileReferenceKindCloudProfile,
-			Name: *newShoot.Spec.CloudProfileName,
-		}
-	}
-
-	// default empty cloudprofile kind to CloudProfile
 	if newShoot.Spec.CloudProfile != nil && newShoot.Spec.CloudProfile.Kind == "" {
 		newShoot.Spec.CloudProfile.Kind = v1beta1constants.CloudProfileReferenceKindCloudProfile
 	}
 
-	// For backwards compatibility (esp. Dashboard), the cloudProfileName field is synced here with the referenced CloudProfile.
-	cloudProfileName := ptr.Deref(newShoot.Spec.CloudProfileName, "")
-	if newShoot.Spec.CloudProfile != nil && newShoot.Spec.CloudProfile.Kind == v1beta1constants.CloudProfileReferenceKindCloudProfile &&
-		(shootK8sVersion == nil || cloudProfileName != "" && cloudProfileName != newShoot.Spec.CloudProfile.Name) {
-		newShoot.Spec.CloudProfileName = &newShoot.Spec.CloudProfile.Name
-	}
-
-	// Unset cloudProfileName if kind other than CloudProfile is provided.
-	if newShoot.Spec.CloudProfile != nil && newShoot.Spec.CloudProfile.Kind != v1beta1constants.CloudProfileReferenceKindCloudProfile {
+	if oldShoot != nil && newShoot.Spec.CloudProfileName != nil && newShoot.Spec.CloudProfile != nil &&
+		newShoot.Spec.CloudProfile.Kind == v1beta1constants.CloudProfileReferenceKindCloudProfile &&
+		ptr.Deref(newShoot.Spec.CloudProfileName, "") == ptr.Deref(oldShoot.Spec.CloudProfileName, "") &&
+		*newShoot.Spec.CloudProfileName == newShoot.Spec.CloudProfile.Name {
 		newShoot.Spec.CloudProfileName = nil
 	}
 }

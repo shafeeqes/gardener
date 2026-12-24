@@ -281,19 +281,6 @@ var _ = Describe("Warnings", func() {
 			Entry("should not return a warning when secretBindingName is not set", nil, BeEmpty()),
 		)
 
-		Context("spec.cloudProfileName", func() {
-			It("should return a warning when cloudProfileName is set and the Kubernetes version is >= v1.33", func() {
-				shoot.Spec.Kubernetes.Version = "1.33.1"
-				shoot.Spec.CloudProfileName = new("local-profile")
-				Expect(GetWarnings(ctx, shoot, nil, credentialsRotationInterval, nil)).To(ContainElement(ContainSubstring("you are setting the spec.cloudProfileName field. The field is deprecated")))
-			})
-
-			It("should not return a warning when cloudProfileName is empty and the Kubernetes version is >= v1.33", func() {
-				shoot.Spec.Kubernetes.Version = "1.33.1"
-				Expect(GetWarnings(ctx, shoot, nil, credentialsRotationInterval, nil)).To(BeEmpty())
-			})
-		})
-
 		Describe("spec.addons", func() {
 			It("should print a warning when addons are set", func() {
 				shoot.Spec.Addons = &core.Addons{}

@@ -301,6 +301,24 @@ var _ = Describe("Shoot Validation Tests", func() {
 			),
 		)
 
+		Context("cloudProfileName", func() {
+			It("should forbid setting cloudProfileName", func() {
+				shoot.Spec.CloudProfileName = new("my-profile")
+
+				Expect(ValidateShoot(shoot)).To(ConsistOf(PointTo(MatchFields(IgnoreExtras, Fields{
+					"Type":   Equal(field.ErrorTypeForbidden),
+					"Field":  Equal("spec.cloudProfileName"),
+					"Detail": ContainSubstring("cloudProfileName field is no longer supported"),
+				}))))
+			})
+
+			It("should allow an empty cloudProfileName", func() {
+				shoot.Spec.CloudProfileName = new("")
+
+				Expect(ValidateShoot(shoot)).To(BeEmpty())
+			})
+		})
+
 		Context("extension component versions", func() {
 			It("should accept valid extension components", func() {
 				shoot.Spec.Extensions = []core.Extension{
@@ -1062,7 +1080,6 @@ var _ = Describe("Shoot Validation Tests", func() {
 
 		It("should forbid updating some cloud keys", func() {
 			newShoot := prepareShootForUpdate(shoot)
-			shoot.Spec.CloudProfileName = new("another-profile")
 			shoot.Spec.Region = "another-region"
 			// shoot.Spec.SecretBindingName = new("another-reference")
 			// shoot.Spec.CredentialsBindingName = new("another-reference")
@@ -1318,7 +1335,6 @@ var _ = Describe("Shoot Validation Tests", func() {
 				)
 
 				BeforeEach(func() {
-					shoot.Spec.CloudProfileName = nil
 					shoot.Spec.CloudProfile = &core.CloudProfileReference{Kind: "CloudProfile", Name: "test-profile"}
 					shoot.Spec.SecretBindingName = nil
 					shoot.Spec.CredentialsBindingName = new("my-credentials")
@@ -3003,7 +3019,6 @@ var _ = Describe("Shoot Validation Tests", func() {
 				func(k8sVersion string, enableAnonymousAuth *bool, expectError bool) {
 					shoot.Spec.Kubernetes.Version = k8sVersion
 					shoot.Spec.Kubernetes.KubeAPIServer.EnableAnonymousAuthentication = enableAnonymousAuth
-					shoot.Spec.CloudProfileName = nil
 					shoot.Spec.CloudProfile = &core.CloudProfileReference{
 						Kind: "CloudProfile",
 						Name: "test-profile",
@@ -7109,7 +7124,6 @@ var _ = Describe("Shoot Validation Tests", func() {
 
 			It("should allow to complete credentials rotation when etcd rotation is not prepared", func() {
 				shoot.Spec.Kubernetes.Version = "1.34.0"
-				shoot.Spec.CloudProfileName = nil
 				shoot.Spec.CloudProfile = &core.CloudProfileReference{
 					Kind: "CloudProfile",
 					Name: "my-profile",
@@ -8133,7 +8147,6 @@ var _ = Describe("Shoot Validation Tests", func() {
 				shoot.Spec.Kubernetes.Version = "1.34.0"
 				shoot.Spec.SecretBindingName = nil
 				shoot.Spec.CredentialsBindingName = new("creds")
-				shoot.Spec.CloudProfileName = nil
 				cloudProfileRef := &core.CloudProfileReference{
 					Kind: "CloudProfile",
 					Name: "my-profile",
@@ -8142,7 +8155,6 @@ var _ = Describe("Shoot Validation Tests", func() {
 
 				newShoot := prepareShootForUpdate(shoot)
 				newShoot.Spec.SystemComponents.NodeLocalDNS.Enabled = true
-				newShoot.Spec.CloudProfileName = nil
 				newShoot.Spec.CloudProfile = cloudProfileRef
 
 				Expect(ValidateShootUpdate(newShoot, shoot)).To(BeEmpty())
@@ -9481,7 +9493,7 @@ var _ = Describe("Shoot Validation Tests", func() {
 			})
 
 			It("should not allow using no cloudProfile reference", func() {
-				errList := ValidateCloudProfileReference(nil, nil, "", fldPath)
+				errList := ValidateCloudProfileReference(nil, fldPath)
 
 				Expect(errList).To(ConsistOf(
 					PointTo(MatchFields(IgnoreExtras, Fields{
@@ -9497,7 +9509,7 @@ var _ = Describe("Shoot Validation Tests", func() {
 					Name: "",
 				}
 
-				errList := ValidateCloudProfileReference(cloudProfileReference, nil, "", fldPath)
+				errList := ValidateCloudProfileReference(cloudProfileReference, fldPath)
 
 				Expect(errList).To(ConsistOf(
 					PointTo(MatchFields(IgnoreExtras, Fields{
@@ -9513,7 +9525,7 @@ var _ = Describe("Shoot Validation Tests", func() {
 					Name: "my-profile",
 				}
 
-				errList := ValidateCloudProfileReference(cloudProfileReference, nil, "", fldPath)
+				errList := ValidateCloudProfileReference(cloudProfileReference, fldPath)
 
 				Expect(errList).To(ConsistOf(
 					PointTo(MatchFields(IgnoreExtras, Fields{
@@ -9529,7 +9541,7 @@ var _ = Describe("Shoot Validation Tests", func() {
 					Name: "my-profile",
 				}
 
-				errList := ValidateCloudProfileReference(cloudProfileReference, nil, "", fldPath)
+				errList := ValidateCloudProfileReference(cloudProfileReference, fldPath)
 
 				Expect(errList).To(BeEmpty())
 			})
@@ -9540,25 +9552,9 @@ var _ = Describe("Shoot Validation Tests", func() {
 					Name: "my-profile",
 				}
 
-				errList := ValidateCloudProfileReference(cloudProfileReference, nil, "", fldPath)
+				errList := ValidateCloudProfileReference(cloudProfileReference, fldPath)
 
 				Expect(errList).To(BeEmpty())
-			})
-
-			It("should not allow creation using the cloudProfileName", func() {
-				cloudProfileReference := &core.CloudProfileReference{
-					Kind: "CloudProfile",
-					Name: "my-profile",
-				}
-
-				errList := ValidateCloudProfileReference(cloudProfileReference, new(cloudProfileReference.Name), "v1.34.0", fldPath)
-
-				Expect(errList).To(ConsistOf(
-					PointTo(MatchFields(IgnoreExtras, Fields{
-						"Type":   Equal(field.ErrorTypeForbidden),
-						"Field":  Equal("spec.cloudProfileName"),
-						"Detail": ContainSubstring("cloudProfileName field is no longer supported"),
-					}))))
 			})
 		})
 

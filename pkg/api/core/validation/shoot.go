@@ -352,7 +352,10 @@ func ValidateShootSpec(shoot *core.Shoot, opts shootValidationOptions, fldPath *
 		workerless = len(shoot.Spec.Provider.Workers) == 0
 	)
 
-	allErrs = append(allErrs, ValidateCloudProfileReference(shoot.Spec.CloudProfile, shoot.Spec.CloudProfileName, shoot.Spec.Kubernetes.Version, fldPath)...)
+	if ptr.Deref(shoot.Spec.CloudProfileName, "") != "" {
+		allErrs = append(allErrs, field.Forbidden(fldPath.Child("cloudProfileName"), "cloudProfileName field is no longer supported, use spec.cloudProfile.name instead"))
+	}
+	allErrs = append(allErrs, ValidateCloudProfileReference(shoot.Spec.CloudProfile, fldPath)...)
 	allErrs = append(allErrs, validateProvider(shoot.Namespace, shoot.Spec.Provider, shoot.Spec.Kubernetes, shoot.Spec.Networking, workerless, shoot.Spec.CredentialsBindingName != nil || shoot.Spec.SecretBindingName != nil, opts.ProviderValidationOptions, fldPath.Child("provider"), inTemplate)...)
 	allErrs = append(allErrs, validateAddons(shoot.Spec.Addons, shoot.Spec.Purpose, workerless, shoot.Spec.Kubernetes.Version, fldPath.Child("addons"))...)
 	allErrs = append(allErrs, validateDNS(shoot.Spec.DNS, shoot.Spec.Kubernetes.Version, fldPath.Child("dns"))...)
@@ -470,7 +473,7 @@ func ValidateShootSpecUpdate(newSpec, oldSpec *core.ShootSpec, newObjectMeta met
 	}
 
 	allErrs = append(allErrs, apivalidation.ValidateImmutableField(newSpec.Region, oldSpec.Region, fldPath.Child("region"))...)
-	allErrs = append(allErrs, ValidateCloudProfileReference(newSpec.CloudProfile, newSpec.CloudProfileName, newSpec.Kubernetes.Version, fldPath)...)
+	allErrs = append(allErrs, ValidateCloudProfileReference(newSpec.CloudProfile, fldPath)...)
 	allErrs = append(allErrs, validateControlPlaneZonesUpdate(newSpec.ControlPlane, oldSpec.ControlPlane, fldPath.Child("controlPlane"))...)
 
 	if oldSpec.CredentialsBindingName != nil && len(ptr.Deref(newSpec.CredentialsBindingName, "")) == 0 {
@@ -1651,26 +1654,11 @@ func ValidateClusterAutoscaler(autoScaler core.ClusterAutoscaler, workers []core
 }
 
 // ValidateCloudProfileReference validates the given CloudProfileReference fields.
-func ValidateCloudProfileReference(cloudProfileReference *core.CloudProfileReference, cloudProfileName *string, kubernetesVersion string, fldPath *field.Path) field.ErrorList {
+func ValidateCloudProfileReference(cloudProfileReference *core.CloudProfileReference, fldPath *field.Path) field.ErrorList {
 	allErrs := field.ErrorList{}
-
-	if ptr.Deref(cloudProfileName, "") != "" {
-		allErrs = append(allErrs, field.Forbidden(fldPath.Child("cloudProfileName"), " cloudProfileName field is no longer supported, use spec.cloudProfile.name instead"))
-	}
-
 	fldPath = fldPath.Child("cloudProfile")
 
-	// TODO(LucaBernstein): For backwards-compatibility, also to test shoots still specifying only cloudProfileName
-	//  to be removed after cloudProfileName is deprecated
-	if cloudProfileReference == nil && cloudProfileName != nil {
-		cloudProfileReference = &core.CloudProfileReference{
-			Kind: "CloudProfile",
-			Name: *cloudProfileName,
-		}
-	}
-
 	// Ensure that cloudProfileReference is provided and contains a cloud profile reference of a valid kind, else fail early.
-	// Due to the field synchronization in the shoot strategy, it is safe to only check the cloudProfileReference.
 	if cloudProfileReference == nil || len(cloudProfileReference.Name) == 0 {
 		return append(allErrs, field.Required(fldPath.Child("name"), "must specify a cloud profile"))
 	}

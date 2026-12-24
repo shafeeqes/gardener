@@ -45,9 +45,6 @@ func GetWarnings(_ context.Context, shoot, oldShoot *core.Shoot, credentialsRota
 	}
 
 	kubernetesVersion, err := semver.NewVersion(shoot.Spec.Kubernetes.Version)
-	if ptr.Deref(shoot.Spec.CloudProfileName, "") != "" {
-		warnings = append(warnings, "you are setting the spec.cloudProfileName field. The field is deprecated and will be forcefully set empty starting with Kubernetes 1.34. Use the new spec.cloudProfile.name field instead.")
-	}
 
 	if shoot.Spec.Addons != nil {
 		warnings = append(warnings, "you are setting the spec.addons field. The field is deprecated and will be forbidden starting with Kubernetes 1.35.")

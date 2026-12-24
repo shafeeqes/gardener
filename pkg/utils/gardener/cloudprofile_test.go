@@ -92,19 +92,6 @@ var _ = Describe("CloudProfile", func() {
 				Expect(err).NotTo(HaveOccurred())
 			})
 
-			It("returns the CloudProfile from the cloudProfile reference if present despite cloudProfileName", func() {
-				Expect(fakeClient.Create(ctx, cloudProfile)).To(Succeed())
-
-				shoot.Spec.CloudProfileName = new("profile-1")
-				shoot.Spec.CloudProfile = &gardencorev1beta1.CloudProfileReference{
-					Kind: "CloudProfile",
-					Name: cloudProfileName,
-				}
-				res, err := gardenerutils.GetCloudProfile(ctx, fakeClient, shoot)
-				Expect(res).To(Equal(cloudProfile))
-				Expect(err).NotTo(HaveOccurred())
-			})
-
 			It("returns the CloudProfile from the cloudProfile reference with empty kind field", func() {
 				Expect(fakeClient.Create(ctx, cloudProfile)).To(Succeed())
 
@@ -288,15 +275,6 @@ var _ = Describe("CloudProfile", func() {
 				Expect(err).NotTo(HaveOccurred())
 			})
 
-			It("returns CloudProfile if present, derived from cloudProfileName", func() {
-				Expect(coreInformerFactory.Core().V1beta1().CloudProfiles().Informer().GetStore().Add(cloudProfile)).To(Succeed())
-
-				shoot.Spec.CloudProfileName = &cloudProfileName
-				res, err := gardenerutils.GetCloudProfileSpec(cloudProfileLister, namespacedCloudProfileLister, shoot)
-				Expect(res).To(Equal(&cloudProfile.Spec))
-				Expect(err).NotTo(HaveOccurred())
-			})
-
 			It("returns CloudProfile if present, derived from cloudProfile reference", func() {
 				Expect(coreInformerFactory.Core().V1beta1().CloudProfiles().Informer().GetStore().Add(cloudProfile)).To(Succeed())
 
@@ -320,46 +298,15 @@ var _ = Describe("CloudProfile", func() {
 				Expect(err).NotTo(HaveOccurred())
 			})
 
-			It("does not derive a NamespacedCloudProfile from cloudProfileName", func() {
-				Expect(coreInformerFactory.Core().V1beta1().NamespacedCloudProfiles().Informer().GetStore().Add(namespacedCloudProfile)).To(Succeed())
-
-				shoot.Spec.CloudProfileName = &namespacedCloudProfileName
-				res, err := gardenerutils.GetCloudProfileSpec(cloudProfileLister, namespacedCloudProfileLister, shoot)
-				Expect(res).To(BeNil())
-				Expect(err).To(HaveOccurred())
-			})
 		})
 
 		Describe("#ValidateCloudProfileChanges", func() {
-			It("should pass if the CloudProfile did not change from cloudProfileName to cloudProfile, without kind", func() {
-				newShoot := shoot.DeepCopy()
-				shoot.Spec.CloudProfileName = &cloudProfileName
-				newShoot.Spec.CloudProfile = &core.CloudProfileReference{
-					Name: cloudProfileName,
-				}
-
-				err := gardenerutils.ValidateCloudProfileChanges(cloudProfileLister, namespacedCloudProfileLister, newShoot, shoot)
-				Expect(err).NotTo(HaveOccurred())
-			})
-
 			It("should pass if the CloudProfile did not change from cloudProfile to cloudProfile", func() {
 				shoot.Spec.CloudProfile = &core.CloudProfileReference{
 					Kind: "CloudProfile",
 					Name: cloudProfileName,
 				}
 				newShoot := shoot.DeepCopy()
-
-				err := gardenerutils.ValidateCloudProfileChanges(cloudProfileLister, namespacedCloudProfileLister, newShoot, shoot)
-				Expect(err).NotTo(HaveOccurred())
-			})
-
-			It("should pass if the CloudProfile did not change from cloudProfile to cloudProfileName", func() {
-				newShoot := shoot.DeepCopy()
-				shoot.Spec.CloudProfile = &core.CloudProfileReference{
-					Kind: "CloudProfile",
-					Name: cloudProfileName,
-				}
-				newShoot.Spec.CloudProfileName = &cloudProfileName
 
 				err := gardenerutils.ValidateCloudProfileChanges(cloudProfileLister, namespacedCloudProfileLister, newShoot, shoot)
 				Expect(err).NotTo(HaveOccurred())
@@ -372,20 +319,6 @@ var _ = Describe("CloudProfile", func() {
 				}
 				newShoot := shoot.DeepCopy()
 
-				err := gardenerutils.ValidateCloudProfileChanges(cloudProfileLister, namespacedCloudProfileLister, newShoot, shoot)
-				Expect(err).NotTo(HaveOccurred())
-			})
-
-			It("should pass if the CloudProfile referenced by cloudProfileName is updated to a direct descendant NamespacedCloudProfile", func() {
-				Expect(coreInformerFactory.Core().V1beta1().CloudProfiles().Informer().GetStore().Add(cloudProfile)).To(Succeed())
-				Expect(coreInformerFactory.Core().V1beta1().NamespacedCloudProfiles().Informer().GetStore().Add(namespacedCloudProfile)).To(Succeed())
-
-				newShoot := shoot.DeepCopy()
-				shoot.Spec.CloudProfileName = &cloudProfileName
-				newShoot.Spec.CloudProfile = &core.CloudProfileReference{
-					Kind: "NamespacedCloudProfile",
-					Name: namespacedCloudProfileName,
-				}
 				err := gardenerutils.ValidateCloudProfileChanges(cloudProfileLister, namespacedCloudProfileLister, newShoot, shoot)
 				Expect(err).NotTo(HaveOccurred())
 			})
@@ -445,7 +378,7 @@ var _ = Describe("CloudProfile", func() {
 				Expect(err).NotTo(HaveOccurred())
 			})
 
-			It("should fail if the CloudProfile referenced by cloudProfileName is updated to an unrelated NamespacedCloudProfile", func() {
+			It("should fail if the CloudProfile referenced by cloudProfile is updated to an unrelated NamespacedCloudProfile", func() {
 				unrelatedNamespacedCloudProfile := namespacedCloudProfile.DeepCopy()
 				unrelatedNamespacedCloudProfile.Spec.Parent = gardencorev1beta1.CloudProfileReference{
 					Kind: "CloudProfile",
@@ -456,7 +389,7 @@ var _ = Describe("CloudProfile", func() {
 				Expect(coreInformerFactory.Core().V1beta1().NamespacedCloudProfiles().Informer().GetStore().Add(unrelatedNamespacedCloudProfile)).To(Succeed())
 
 				newShoot := shoot.DeepCopy()
-				shoot.Spec.CloudProfileName = &cloudProfileName
+				shoot.Spec.CloudProfile = &core.CloudProfileReference{Kind: "CloudProfile", Name: cloudProfileName}
 				newShoot.Spec.CloudProfile = &core.CloudProfileReference{
 					Kind: "NamespacedCloudProfile",
 					Name: unrelatedNamespacedCloudProfile.Name,
@@ -473,24 +406,7 @@ var _ = Describe("CloudProfile", func() {
 				Expect(coreInformerFactory.Core().V1beta1().CloudProfiles().Informer().GetStore().Add(unrelatedCloudProfile)).To(Succeed())
 
 				newShoot := shoot.DeepCopy()
-				shoot.Spec.CloudProfileName = &cloudProfileName
-				newShoot.Spec.CloudProfile = &core.CloudProfileReference{
-					Kind: "CloudProfile",
-					Name: unrelatedCloudProfile.Name,
-				}
-				err := gardenerutils.ValidateCloudProfileChanges(cloudProfileLister, namespacedCloudProfileLister, newShoot, shoot)
-				Expect(err).To(HaveOccurred())
-			})
-
-			It("should fail if the CloudProfile is updated to another CloudProfile", func() {
-				unrelatedCloudProfile := cloudProfile.DeepCopy()
-				unrelatedCloudProfile.Name = "someOtherCloudProfile"
-
-				Expect(coreInformerFactory.Core().V1beta1().CloudProfiles().Informer().GetStore().Add(cloudProfile)).To(Succeed())
-				Expect(coreInformerFactory.Core().V1beta1().CloudProfiles().Informer().GetStore().Add(unrelatedCloudProfile)).To(Succeed())
-
-				newShoot := shoot.DeepCopy()
-				shoot.Spec.CloudProfileName = &cloudProfileName
+				shoot.Spec.CloudProfile = &core.CloudProfileReference{Kind: "CloudProfile", Name: cloudProfileName}
 				newShoot.Spec.CloudProfile = &core.CloudProfileReference{
 					Kind: "CloudProfile",
 					Name: unrelatedCloudProfile.Name,
@@ -916,15 +832,6 @@ var _ = Describe("CloudProfile", func() {
 				Expect(gardenerutils.BuildCoreCloudProfileReference(nil)).To(BeNil())
 			})
 
-			It("should build and return cloud profile reference from an existing cloudProfileName", func() {
-				Expect(gardenerutils.BuildCoreCloudProfileReference(&core.Shoot{Spec: core.ShootSpec{
-					CloudProfileName: new("profile-name"),
-				}})).To(Equal(&gardencorev1beta1.CloudProfileReference{
-					Kind: "CloudProfile",
-					Name: "profile-name",
-				}))
-			})
-
 			It("should return an existing cloud profile reference", func() {
 				Expect(gardenerutils.BuildCoreCloudProfileReference(&core.Shoot{Spec: core.ShootSpec{
 					CloudProfileName: new("ignore-me"),
@@ -956,24 +863,6 @@ var _ = Describe("CloudProfile", func() {
 				shoot.Spec.Kubernetes.Version = "v1"
 			})
 
-			It("should remove the cloudProfileName and leave the cloudProfile untouched for an invalid kind (failure is evaluated at another point in the validation chain, fields are only synced here)", func() {
-				shoot.Spec.CloudProfileName = new("profile")
-				shoot.Spec.CloudProfile = &core.CloudProfileReference{Name: "namespacedprofile-secret", Kind: "Secret"}
-				gardenerutils.SyncCloudProfileFields(nil, shoot)
-				Expect(shoot.Spec.CloudProfileName).To(BeNil())
-				Expect(shoot.Spec.CloudProfile.Name).To(Equal("namespacedprofile-secret"))
-				Expect(shoot.Spec.CloudProfile.Kind).To(Equal("Secret"))
-			})
-
-			It("should remove the cloudProfileName if a NamespacedCloudProfile is provided", func() {
-				shoot.Spec.CloudProfileName = new("profile")
-				shoot.Spec.CloudProfile = &core.CloudProfileReference{Name: "namespacedprofile", Kind: "NamespacedCloudProfile"}
-				gardenerutils.SyncCloudProfileFields(nil, shoot)
-				Expect(shoot.Spec.CloudProfileName).To(BeNil())
-				Expect(shoot.Spec.CloudProfile.Name).To(Equal("namespacedprofile"))
-				Expect(shoot.Spec.CloudProfile.Kind).To(Equal("NamespacedCloudProfile"))
-			})
-
 			It("should keep a unchanged NamespacedCloudProfile reference", func() {
 				shoot.Spec.CloudProfile = &core.CloudProfileReference{Name: "namespacedprofile", Kind: "NamespacedCloudProfile"}
 				oldShoot := shoot.DeepCopy()
@@ -981,48 +870,6 @@ var _ = Describe("CloudProfile", func() {
 				Expect(shoot.Spec.CloudProfileName).To(BeNil())
 				Expect(shoot.Spec.CloudProfile.Name).To(Equal("namespacedprofile"))
 				Expect(shoot.Spec.CloudProfile.Kind).To(Equal("NamespacedCloudProfile"))
-			})
-
-			Describe("shoot k8s version < v1.34", func() {
-				BeforeEach(func() {
-					shoot.Spec.Kubernetes.Version = "v1.33.0"
-				})
-
-				It("should default the cloudProfile to the cloudProfileName value", func() {
-					shoot.Spec.CloudProfileName = new("profile")
-					gardenerutils.SyncCloudProfileFields(nil, shoot)
-					Expect(*shoot.Spec.CloudProfileName).To(Equal("profile"))
-					Expect(shoot.Spec.CloudProfile.Name).To(Equal("profile"))
-					Expect(shoot.Spec.CloudProfile.Kind).To(Equal("CloudProfile"))
-				})
-
-				It("should override the cloudProfileName from the cloudProfile", func() {
-					shoot.Spec.CloudProfileName = new("profile-name")
-					shoot.Spec.CloudProfile = &core.CloudProfileReference{Name: "profile"}
-					gardenerutils.SyncCloudProfileFields(nil, shoot)
-					Expect(*shoot.Spec.CloudProfileName).To(Equal("profile"))
-					Expect(shoot.Spec.CloudProfile.Name).To(Equal("profile"))
-					Expect(shoot.Spec.CloudProfile.Kind).To(Equal("CloudProfile"))
-				})
-
-				Describe("and shoot k8s version >= v1.33.0", func() {
-					It("should not default the cloudProfileName to the cloudProfile value but add default kind CloudProfile", func() {
-						shoot.Spec.CloudProfile = &core.CloudProfileReference{Name: "profile"}
-						gardenerutils.SyncCloudProfileFields(nil, shoot)
-						Expect(shoot.Spec.CloudProfileName).To(BeNil())
-						Expect(shoot.Spec.CloudProfile.Name).To(Equal("profile"))
-						Expect(shoot.Spec.CloudProfile.Kind).To(Equal("CloudProfile"))
-					})
-
-					It("should keep changes to the cloudProfile reference if it changes from a NamespacedCloudProfile to a CloudProfile to enable further validations to return an error", func() {
-						oldShoot := &core.Shoot{Spec: core.ShootSpec{CloudProfile: &core.CloudProfileReference{Name: "namespacedprofile", Kind: "NamespacedCloudProfile"}}}
-						shoot.Spec.CloudProfile = &core.CloudProfileReference{Name: "profile", Kind: "CloudProfile"}
-						gardenerutils.SyncCloudProfileFields(oldShoot, shoot)
-						Expect(shoot.Spec.CloudProfileName).To(BeNil()) // not defaulted anymore
-						Expect(shoot.Spec.CloudProfile.Name).To(Equal("profile"))
-						Expect(shoot.Spec.CloudProfile.Kind).To(Equal("CloudProfile"))
-					})
-				})
 			})
 
 			Describe("shoot k8s version >= v1.34: drop cloudProfileName on update, keep on create for further validation (leading to error)", func() {

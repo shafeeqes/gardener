@@ -134,7 +134,7 @@ var _ = Describe("mutator", func() {
 					Namespace: "garden-my-project",
 				},
 				Spec: core.ShootSpec{
-					CloudProfileName: new("profile"),
+					CloudProfile: &core.CloudProfileReference{Kind: "CloudProfile", Name: "profile"},
 					Kubernetes: core.Kubernetes{
 						Version: "1.6.4",
 					},
@@ -208,7 +208,6 @@ var _ = Describe("mutator", func() {
 			})
 
 			It("should exit early if CloudProfile is not set", func() {
-				shoot.Spec.CloudProfileName = nil
 				shoot.Spec.CloudProfile = nil
 
 				attrs := admission.NewAttributesRecord(&shoot, nil, core.Kind("Shoot").WithVersion("version"), shoot.Namespace, shoot.Name, core.Resource("shoots").WithVersion("version"), "", admission.Create, &metav1.CreateOptions{}, false, userInfo)
@@ -225,20 +224,6 @@ var _ = Describe("mutator", func() {
 
 				err := admissionHandler.Admit(ctx, attrs, nil)
 				Expect(err).To(BeInternalServerError())
-			})
-
-			Context("CloudProfile reference and CloudProfileName", func() {
-				It("should fail when both cloudProfileName and cloudProfile are provided for a new shoot", func() {
-					shoot.Spec.CloudProfileName = new("profile")
-					shoot.Spec.CloudProfile = &core.CloudProfileReference{
-						Kind: "CloudProfile",
-						Name: "profile",
-					}
-					attrs := admission.NewAttributesRecord(&shoot, nil, core.Kind("Shoot").WithVersion("version"), shoot.Namespace, shoot.Name, core.Resource("shoots").WithVersion("version"), "", admission.Create, &metav1.CreateOptions{}, false, userInfo)
-					err := admissionHandler.Admit(ctx, attrs, nil)
-
-					Expect(err).To(MatchError(ContainSubstring("new shoot can only specify either cloudProfileName or cloudProfile reference")))
-				})
 			})
 		})
 

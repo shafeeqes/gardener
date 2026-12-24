@@ -33,10 +33,9 @@ func DetermineShootsAssociatedTo(ctx context.Context, gardenClient client.Reader
 		switch t := obj.(type) {
 		case *gardencorev1beta1.CloudProfile:
 			cloudProfile := obj.(*gardencorev1beta1.CloudProfile)
-			if ptr.Deref(shoot.Spec.CloudProfileName, "") == cloudProfile.Name ||
-				(shoot.Spec.CloudProfile != nil &&
-					shoot.Spec.CloudProfile.Kind == constants.CloudProfileReferenceKindCloudProfile &&
-					shoot.Spec.CloudProfile.Name == cloudProfile.Name) {
+			if shoot.Spec.CloudProfile != nil &&
+				shoot.Spec.CloudProfile.Kind == constants.CloudProfileReferenceKindCloudProfile &&
+				shoot.Spec.CloudProfile.Name == cloudProfile.Name {
 				associatedShoots = append(associatedShoots, fmt.Sprintf("%s/%s", shoot.Namespace, shoot.Name))
 			}
 		case *gardencorev1beta1.NamespacedCloudProfile:

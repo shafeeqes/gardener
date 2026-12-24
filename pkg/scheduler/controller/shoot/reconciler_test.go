@@ -93,8 +93,11 @@ var _ = Describe("Scheduler_Control", func() {
 				Namespace: "my-namespace",
 			},
 			Spec: gardencorev1beta1.ShootSpec{
-				CloudProfileName: &cloudProfileName,
-				Region:           region,
+				CloudProfile: &gardencorev1beta1.CloudProfileReference{
+					Kind: "CloudProfile",
+					Name: cloudProfileName,
+				},
+				Region: region,
 				Provider: gardencorev1beta1.Provider{
 					Type: providerType,
 					Workers: []gardencorev1beta1.Worker{
@@ -536,7 +539,10 @@ var _ = Describe("Scheduler_Control", func() {
 			// shoot
 			testShoot := shoot
 			testShoot.Spec.Region = "eu-de-2"
-			testShoot.Spec.CloudProfileName = new("cloudprofile2")
+			testShoot.Spec.CloudProfile = &gardencorev1beta1.CloudProfileReference{
+				Kind: "CloudProfile",
+				Name: "cloudprofile2",
+			}
 			testShoot.Spec.Provider.Type = "some-type"
 
 			Expect(fakeGardenClient.Create(ctx, newCloudProfile)).To(Succeed())
@@ -583,7 +589,10 @@ var _ = Describe("Scheduler_Control", func() {
 			// shoot
 			testShoot := shoot.DeepCopy()
 			testShoot.Spec.Region = "eu-de-2"
-			testShoot.Spec.CloudProfileName = new("cloudprofile2")
+			testShoot.Spec.CloudProfile = &gardencorev1beta1.CloudProfileReference{
+				Kind: "CloudProfile",
+				Name: "cloudprofile2",
+			}
 			testShoot.Spec.Provider.Type = "some-type"
 			testShoot.Spec.SeedSelector = &gardencorev1beta1.SeedSelector{
 				LabelSelector: metav1.LabelSelector{MatchLabels: map[string]string{"my-preferred": "seed"}},
@@ -848,7 +857,10 @@ var _ = Describe("Scheduler_Control", func() {
 		})
 
 		It("should fail because it cannot find a seed cluster due to invalid profile", func() {
-			shoot.Spec.CloudProfileName = new("another-profile")
+			shoot.Spec.CloudProfile = &gardencorev1beta1.CloudProfileReference{
+				Kind: "CloudProfile",
+				Name: "another-profile",
+			}
 
 			Expect(fakeGardenClient.Create(ctx, project)).To(Succeed())
 			Expect(fakeGardenClient.Create(ctx, seed)).To(Succeed())
@@ -942,7 +954,10 @@ var _ = Describe("Scheduler_Control", func() {
 			// shoot
 			testShoot := shoot
 			testShoot.Spec.Region = "eu-de-2xzxzzx"
-			testShoot.Spec.CloudProfileName = new("cloudprofile2")
+			testShoot.Spec.CloudProfile = &gardencorev1beta1.CloudProfileReference{
+				Kind: "CloudProfile",
+				Name: "cloudprofile2",
+			}
 			testShoot.Spec.Provider.Type = "some-type"
 
 			candidates, err := applyStrategy(log, testShoot, []gardencorev1beta1.Seed{newSeedEnvironment2, oldSeedEnvironment1, otherSeedEnvironment2}, schedulerConfiguration.Schedulers.Shoot.Strategy, nil)
@@ -971,7 +986,10 @@ var _ = Describe("Scheduler_Control", func() {
 			// shoot
 			testShoot := shoot
 			testShoot.Spec.Region = "eu-de-20"
-			testShoot.Spec.CloudProfileName = new("cloudprofile2")
+			testShoot.Spec.CloudProfile = &gardencorev1beta1.CloudProfileReference{
+				Kind: "CloudProfile",
+				Name: "cloudprofile2",
+			}
 			testShoot.Spec.Provider.Type = "some-type"
 
 			candidates, err := applyStrategy(log, testShoot, []gardencorev1beta1.Seed{newSeedEnvironment2, oldSeedEnvironment1, otherSeedEnvironment2}, schedulerConfiguration.Schedulers.Shoot.Strategy, nil)

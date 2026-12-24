@@ -79,7 +79,7 @@ func (r *Reconciler) Reconcile(ctx context.Context, request reconcile.Request) (
 
 	log.Info(
 		"Shoot successfully scheduled to seed",
-		"cloudprofile", shoot.Spec.CloudProfileName,
+		"cloudprofile", getCloudProfileName(shoot),
 		"region", shoot.Spec.Region,
 		"seed", seed.Name,
 		"strategy", r.Config.Strategy,
@@ -87,6 +87,13 @@ func (r *Reconciler) Reconcile(ctx context.Context, request reconcile.Request) (
 
 	r.reportEvent(shoot, corev1.EventTypeNormal, gardencorev1beta1.ShootEventSchedulingSuccessful, gardencorev1beta1.EventActionReconcile, "Scheduled to seed %q", seed.Name)
 	return reconcile.Result{}, nil
+}
+
+func getCloudProfileName(shoot *gardencorev1beta1.Shoot) string {
+	if shoot.Spec.CloudProfile != nil {
+		return shoot.Spec.CloudProfile.Name
+	}
+	return ""
 }
 
 func (r *Reconciler) reportFailedScheduling(ctx context.Context, log logr.Logger, shoot *gardencorev1beta1.Shoot, err error) {
@@ -454,13 +461,7 @@ func applyStrategy(log logr.Logger, shoot *gardencorev1beta1.Shoot, seedList []g
 	}
 
 	if candidates == nil {
-		var cloudProfileName string
-		if shoot.Spec.CloudProfile != nil {
-			cloudProfileName = shoot.Spec.CloudProfile.Name
-		} else if shoot.Spec.CloudProfileName != nil {
-			cloudProfileName = *shoot.Spec.CloudProfileName
-		}
-		return nil, fmt.Errorf("no matching seed candidate found for Configuration (Cloud Profile '%s', Region '%s', SeedDeterminationStrategy '%s')", cloudProfileName, shoot.Spec.Region, strategy)
+		return nil, fmt.Errorf("no matching seed candidate found for Configuration (Cloud Profile '%s', Region '%s', SeedDeterminationStrategy '%s')", getCloudProfileName(shoot), shoot.Spec.Region, strategy)
 	}
 	return candidates, nil
 }

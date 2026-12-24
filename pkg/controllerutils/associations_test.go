@@ -84,18 +84,12 @@ var _ = Describe("Associations", func() {
 			}
 		},
 
-		Entry("should return shoots associated to cloudprofile by cloudprofilename",
-			&gardencorev1beta1.CloudProfile{ObjectMeta: metav1.ObjectMeta{Name: "cloudprofile"}}, func(s *gardencorev1beta1.Shoot, obj client.Object) {
-				s.Spec.CloudProfileName = new(obj.GetName())
-			}, BeNil()),
 		Entry("should return shoots associated to cloudprofile by cloudprofile reference",
 			&gardencorev1beta1.CloudProfile{ObjectMeta: metav1.ObjectMeta{Name: "cloudprofile"}}, func(s *gardencorev1beta1.Shoot, obj client.Object) {
-				s.Spec.CloudProfileName = nil
 				s.Spec.CloudProfile = &gardencorev1beta1.CloudProfileReference{Kind: "CloudProfile", Name: obj.GetName()}
 			}, BeNil()),
 		Entry("should return shoots associated to namespacedcloudprofile by cloudprofile reference",
 			&gardencorev1beta1.NamespacedCloudProfile{ObjectMeta: metav1.ObjectMeta{Name: "namespacedcloudprofile", Namespace: namespace}, Spec: gardencorev1beta1.NamespacedCloudProfileSpec{Parent: gardencorev1beta1.CloudProfileReference{Kind: "CloudProfile", Name: "cloudprofile"}}}, func(s *gardencorev1beta1.Shoot, obj client.Object) {
-				s.Spec.CloudProfileName = nil
 				s.Spec.CloudProfile = &gardencorev1beta1.CloudProfileReference{Kind: "NamespacedCloudProfile", Name: obj.GetName()}
 			}, BeNil()),
 		Entry("should return shoots associated to seed",

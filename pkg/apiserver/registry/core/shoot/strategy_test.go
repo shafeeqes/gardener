@@ -61,69 +61,21 @@ var _ = Describe("Strategy", func() {
 	})
 
 	Describe("#PrepareForCreate", func() {
-		Context("cloudProfile field fallback", func() {
-			var (
-				shoot *core.Shoot
-			)
+		It("should default an empty cloudProfile kind", func() {
+			shoot := &core.Shoot{Spec: core.ShootSpec{CloudProfile: &core.CloudProfileReference{Name: "foo"}}}
+			strategy.PrepareForCreate(ctx, shoot)
 
-			BeforeEach(func() {
-				shoot = &core.Shoot{}
-			})
+			Expect(shoot.Spec.CloudProfile).To(Equal(&core.CloudProfileReference{Kind: "CloudProfile", Name: "foo"}))
+		})
 
-			It("should fill cloudProfile field with fallback if empty", func() {
-				shoot.Spec.CloudProfileName = new("foo")
-				strategy.PrepareForCreate(ctx, shoot)
+		It("should not touch cloudProfileName on create", func() {
+			shoot := &core.Shoot{Spec: core.ShootSpec{
+				CloudProfileName: new("foo"),
+				CloudProfile:     &core.CloudProfileReference{Kind: "CloudProfile", Name: "foo"},
+			}}
+			strategy.PrepareForCreate(ctx, shoot)
 
-				Expect(*shoot.Spec.CloudProfileName).To(Equal("foo"))
-				Expect(shoot.Spec.CloudProfile).To(Equal(&core.CloudProfileReference{
-					Kind: "CloudProfile",
-					Name: "foo",
-				}))
-			})
-
-			It("should fill cloudProfileName field with fallback if empty and CloudProfile is used", func() {
-				shoot.Spec.CloudProfile = &core.CloudProfileReference{
-					Kind: "CloudProfile",
-					Name: "bar",
-				}
-				strategy.PrepareForCreate(ctx, shoot)
-
-				Expect(*shoot.Spec.CloudProfileName).To(Equal("bar"))
-				Expect(shoot.Spec.CloudProfile).To(Equal(&core.CloudProfileReference{
-					Kind: "CloudProfile",
-					Name: "bar",
-				}))
-			})
-
-			It("should override cloudProfileName field on conflicting entry with cloudProfile", func() {
-				shoot.Spec.CloudProfileName = new("foo")
-				shoot.Spec.CloudProfile = &core.CloudProfileReference{
-					Kind: "CloudProfile",
-					Name: "bar",
-				}
-				strategy.PrepareForCreate(ctx, shoot)
-
-				Expect(*shoot.Spec.CloudProfileName).To(Equal("bar"))
-				Expect(shoot.Spec.CloudProfile).To(Equal(&core.CloudProfileReference{
-					Kind: "CloudProfile",
-					Name: "bar",
-				}))
-			})
-
-			It("should unset cloudProfileName field if NamespacedCloudProfile is referenced", func() {
-				shoot.Spec.CloudProfile = &core.CloudProfileReference{
-					Kind: "NamespacedCloudProfile",
-					Name: "bar",
-				}
-				shoot.Spec.CloudProfileName = new("foo")
-				strategy.PrepareForCreate(ctx, shoot)
-
-				Expect(shoot.Spec.CloudProfileName).To(BeNil())
-				Expect(shoot.Spec.CloudProfile).To(Equal(&core.CloudProfileReference{
-					Kind: "NamespacedCloudProfile",
-					Name: "bar",
-				}))
-			})
+			Expect(shoot.Spec.CloudProfileName).To(Equal(new("foo")))
 		})
 
 		Context("DNS Provider Credentials", func() {
@@ -219,67 +171,53 @@ var _ = Describe("Strategy", func() {
 			newShoot = oldShoot.DeepCopy()
 		})
 
-		Context("cloudProfile field removal", func() {
-			It("should fill cloudProfile field with fallback if empty", func() {
-				newShoot.Spec.CloudProfileName = new("foo")
-				strategy.PrepareForUpdate(ctx, newShoot, oldShoot)
-
-				Expect(*newShoot.Spec.CloudProfileName).To(Equal("foo"))
-				Expect(newShoot.Spec.CloudProfile).To(Equal(&core.CloudProfileReference{
-					Kind: "CloudProfile",
-					Name: "foo",
-				}))
+		Context("cloudProfileName cleanup", func() {
+			BeforeEach(func() {
+				oldShoot.Spec.CloudProfileName = new("foo")
+				oldShoot.Spec.CloudProfile = &core.CloudProfileReference{Kind: "CloudProfile", Name: "foo"}
+				newShoot = oldShoot.DeepCopy()
 			})
 
-			It("should fill cloudProfileName field with fallback if empty and CloudProfile is used", func() {
-				newShoot.Spec.CloudProfile = &core.CloudProfileReference{
-					Kind: "CloudProfile",
-					Name: "bar",
-				}
-				strategy.PrepareForUpdate(ctx, newShoot, oldShoot)
-
-				Expect(*newShoot.Spec.CloudProfileName).To(Equal("bar"))
-				Expect(newShoot.Spec.CloudProfile).To(Equal(&core.CloudProfileReference{
-					Kind: "CloudProfile",
-					Name: "bar",
-				}))
-			})
-
-			It("should override cloudProfileName field on conflicting entry with cloudProfile", func() {
-				newShoot.Spec.CloudProfileName = new("foo")
-				newShoot.Spec.CloudProfile = &core.CloudProfileReference{
-					Kind: "CloudProfile",
-					Name: "bar",
-				}
-				strategy.PrepareForUpdate(ctx, newShoot, oldShoot)
-
-				Expect(*newShoot.Spec.CloudProfileName).To(Equal("bar"))
-				Expect(newShoot.Spec.CloudProfile).To(Equal(&core.CloudProfileReference{
-					Kind: "CloudProfile",
-					Name: "bar",
-				}))
-			})
-
-			It("should unset cloudProfileName field if NamespacedCloudProfile is referenced", func() {
-				newShoot.Spec.CloudProfile = &core.CloudProfileReference{
-					Kind: "NamespacedCloudProfile",
-					Name: "bar",
-				}
-				newShoot.Spec.CloudProfileName = new("foo")
+			It("should clear an unchanged cloudProfileName that matches cloudProfile.name", func() {
 				strategy.PrepareForUpdate(ctx, newShoot, oldShoot)
 
 				Expect(newShoot.Spec.CloudProfileName).To(BeNil())
-				Expect(newShoot.Spec.CloudProfile).To(Equal(&core.CloudProfileReference{
-					Kind: "NamespacedCloudProfile",
-					Name: "bar",
-				}))
+				Expect(newShoot.Spec.CloudProfile).To(Equal(&core.CloudProfileReference{Kind: "CloudProfile", Name: "foo"}))
 			})
 
-			It("should not mutate shoots being deleted (cloud profile sync)", func() {
-				oldShoot.Spec.CloudProfileName = new("profile")
+			It("should keep cloudProfileName if it differs from cloudProfile.name", func() {
+				newShoot.Spec.CloudProfile.Name = "bar"
+				strategy.PrepareForUpdate(ctx, newShoot, oldShoot)
+
+				Expect(newShoot.Spec.CloudProfileName).To(Equal(new("foo")))
+			})
+
+			It("should keep cloudProfileName if it was changed", func() {
+				newShoot.Spec.CloudProfileName = new("bar")
+				newShoot.Spec.CloudProfile.Name = "bar"
+				strategy.PrepareForUpdate(ctx, newShoot, oldShoot)
+
+				Expect(newShoot.Spec.CloudProfileName).To(Equal(new("bar")))
+			})
+
+			It("should keep cloudProfileName if a NamespacedCloudProfile is referenced", func() {
+				newShoot.Spec.CloudProfile.Kind = "NamespacedCloudProfile"
+				strategy.PrepareForUpdate(ctx, newShoot, oldShoot)
+
+				Expect(newShoot.Spec.CloudProfileName).To(Equal(new("foo")))
+			})
+
+			It("should default an empty cloudProfile kind and then clear cloudProfileName", func() {
+				newShoot.Spec.CloudProfile.Kind = ""
+				strategy.PrepareForUpdate(ctx, newShoot, oldShoot)
+
+				Expect(newShoot.Spec.CloudProfile.Kind).To(Equal("CloudProfile"))
+				Expect(newShoot.Spec.CloudProfileName).To(BeNil())
+			})
+
+			It("should not mutate shoots being deleted", func() {
 				oldShoot.DeletionTimestamp = new(metav1.Now())
 				newShoot = oldShoot.DeepCopy()
-
 				strategy.PrepareForUpdate(ctx, newShoot, oldShoot)
 
 				Expect(newShoot.Spec).To(Equal(oldShoot.Spec))
@@ -287,16 +225,6 @@ var _ = Describe("Strategy", func() {
 		})
 
 		Context("generation increment", func() {
-			var (
-				oldShoot *core.Shoot
-				newShoot *core.Shoot
-			)
-
-			BeforeEach(func() {
-				oldShoot = &core.Shoot{}
-				newShoot = oldShoot.DeepCopy()
-			})
-
 			DescribeTable("standard tests",
 				func(mutateNewShoot func(*core.Shoot), shouldIncreaseGeneration bool) {
 					if mutateNewShoot != nil {
