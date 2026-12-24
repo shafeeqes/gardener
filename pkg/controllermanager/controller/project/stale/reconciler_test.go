@@ -83,7 +83,7 @@ var _ = Describe("Reconciler", func() {
 
 		shoot = &gardencorev1beta1.Shoot{
 			ObjectMeta: metav1.ObjectMeta{Name: "shoot1", Namespace: namespaceName},
-			Spec:       gardencorev1beta1.ShootSpec{SecretBindingName: new(secretBindingName)},
+			Spec:       gardencorev1beta1.ShootSpec{CredentialsBindingName: new(credentialsBindingName)},
 		}
 		secretBinding = &gardencorev1beta1.SecretBinding{
 			ObjectMeta: metav1.ObjectMeta{Namespace: namespaceName, Name: secretBindingName},
@@ -235,55 +235,14 @@ var _ = Describe("Reconciler", func() {
 					Expect(project.Status.StaleSinceTimestamp).To(BeNil())
 				})
 
-				It("has secrets referenced by secret binding that are used by shoots in the same namespace", func() {
-					secret := secretObj(namespaceName, secretName, map[string]string{
-						v1beta1constants.LabelSecretBindingReference: "true",
-					})
-					Expect(fakeClient.Create(ctx, secret)).To(Succeed())
-					Expect(fakeClient.Create(ctx, secretBinding.DeepCopy())).To(Succeed())
-					Expect(fakeClient.Create(ctx, shoot.DeepCopy())).To(Succeed())
-
-					_, result := reconciler.Reconcile(ctx, request)
-					Expect(result).To(Succeed())
-
-					Expect(fakeClient.Get(ctx, client.ObjectKeyFromObject(project), project)).To(Succeed())
-					Expect(project.Status.StaleSinceTimestamp).To(BeNil())
-				})
-
 				It("has secrets referenced by credentials binding that are used by shoots in the same namespace", func() {
 					secret := secretObj(namespaceName, secretName, map[string]string{
 						v1beta1constants.LabelCredentialsBindingReference: "true",
 					})
 					shootWithCB := shoot.DeepCopy()
-					shootWithCB.Spec.SecretBindingName = nil
-					shootWithCB.Spec.CredentialsBindingName = new(credentialsBindingName)
 					Expect(fakeClient.Create(ctx, secret)).To(Succeed())
 					Expect(fakeClient.Create(ctx, credentialsBinding.DeepCopy())).To(Succeed())
 					Expect(fakeClient.Create(ctx, shootWithCB)).To(Succeed())
-
-					_, result := reconciler.Reconcile(ctx, request)
-					Expect(result).To(Succeed())
-
-					Expect(fakeClient.Get(ctx, client.ObjectKeyFromObject(project), project)).To(Succeed())
-					Expect(project.Status.StaleSinceTimestamp).To(BeNil())
-				})
-
-				It("has secrets referenced by secret binding that are used by shoots in another namespace", func() {
-					otherNamespace := namespaceName + "other"
-					otherNs := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: otherNamespace}}
-
-					secret := secretObj(namespaceName, secretName, map[string]string{
-						v1beta1constants.LabelSecretBindingReference: "true",
-					})
-					sbInOther := secretBinding.DeepCopy()
-					sbInOther.Namespace = otherNamespace
-					shootInOther := shoot.DeepCopy()
-					shootInOther.Namespace = otherNamespace
-
-					Expect(fakeClient.Create(ctx, otherNs)).To(Succeed())
-					Expect(fakeClient.Create(ctx, secret)).To(Succeed())
-					Expect(fakeClient.Create(ctx, sbInOther)).To(Succeed())
-					Expect(fakeClient.Create(ctx, shootInOther)).To(Succeed())
 
 					_, result := reconciler.Reconcile(ctx, request)
 					Expect(result).To(Succeed())
@@ -303,8 +262,6 @@ var _ = Describe("Reconciler", func() {
 					cbInOther.Namespace = otherNamespace
 					shootInOther := shoot.DeepCopy()
 					shootInOther.Namespace = otherNamespace
-					shootInOther.Spec.SecretBindingName = nil
-					shootInOther.Spec.CredentialsBindingName = new(credentialsBindingName)
 
 					Expect(fakeClient.Create(ctx, otherNs)).To(Succeed())
 					Expect(fakeClient.Create(ctx, secret)).To(Succeed())
@@ -318,49 +275,12 @@ var _ = Describe("Reconciler", func() {
 					Expect(project.Status.StaleSinceTimestamp).To(BeNil())
 				})
 
-				It("has quotas referenced by secret binding that are used by shoots in the same namespace", func() {
-					quota := quotaObj(namespaceName, quotaName)
-					Expect(fakeClient.Create(ctx, quota)).To(Succeed())
-					Expect(fakeClient.Create(ctx, secretBinding.DeepCopy())).To(Succeed())
-					Expect(fakeClient.Create(ctx, shoot.DeepCopy())).To(Succeed())
-
-					_, result := reconciler.Reconcile(ctx, request)
-					Expect(result).To(Succeed())
-
-					Expect(fakeClient.Get(ctx, client.ObjectKeyFromObject(project), project)).To(Succeed())
-					Expect(project.Status.StaleSinceTimestamp).To(BeNil())
-				})
-
 				It("has quotas referenced by credentials binding that are used by shoots in the same namespace", func() {
 					quota := quotaObj(namespaceName, quotaName)
 					shootWithCB := shoot.DeepCopy()
-					shootWithCB.Spec.SecretBindingName = nil
-					shootWithCB.Spec.CredentialsBindingName = new(credentialsBindingName)
 					Expect(fakeClient.Create(ctx, quota)).To(Succeed())
 					Expect(fakeClient.Create(ctx, credentialsBinding.DeepCopy())).To(Succeed())
 					Expect(fakeClient.Create(ctx, shootWithCB)).To(Succeed())
-
-					_, result := reconciler.Reconcile(ctx, request)
-					Expect(result).To(Succeed())
-
-					Expect(fakeClient.Get(ctx, client.ObjectKeyFromObject(project), project)).To(Succeed())
-					Expect(project.Status.StaleSinceTimestamp).To(BeNil())
-				})
-
-				It("has quotas referenced by secret binding that are used by shoots in another namespace", func() {
-					otherNamespace := namespaceName + "other"
-					otherNs := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: otherNamespace}}
-
-					quota := quotaObj(namespaceName, quotaName)
-					sbInOther := secretBinding.DeepCopy()
-					sbInOther.Namespace = otherNamespace
-					shootInOther := shoot.DeepCopy()
-					shootInOther.Namespace = otherNamespace
-
-					Expect(fakeClient.Create(ctx, otherNs)).To(Succeed())
-					Expect(fakeClient.Create(ctx, quota)).To(Succeed())
-					Expect(fakeClient.Create(ctx, sbInOther)).To(Succeed())
-					Expect(fakeClient.Create(ctx, shootInOther)).To(Succeed())
 
 					_, result := reconciler.Reconcile(ctx, request)
 					Expect(result).To(Succeed())
@@ -378,8 +298,6 @@ var _ = Describe("Reconciler", func() {
 					cbInOther.Namespace = otherNamespace
 					shootInOther := shoot.DeepCopy()
 					shootInOther.Namespace = otherNamespace
-					shootInOther.Spec.SecretBindingName = nil
-					shootInOther.Spec.CredentialsBindingName = new(credentialsBindingName)
 
 					Expect(fakeClient.Create(ctx, otherNs)).To(Succeed())
 					Expect(fakeClient.Create(ctx, quota)).To(Succeed())
@@ -400,8 +318,6 @@ var _ = Describe("Reconciler", func() {
 					cbWithInternalSecret := credentialsBinding.DeepCopy()
 					cbWithInternalSecret.CredentialsRef = corev1.ObjectReference{Kind: "InternalSecret", APIVersion: "core.gardener.cloud/v1beta1", Namespace: namespaceName, Name: internalSecretName}
 					shootWithCB := shoot.DeepCopy()
-					shootWithCB.Spec.SecretBindingName = nil
-					shootWithCB.Spec.CredentialsBindingName = new(credentialsBindingName)
 
 					Expect(fakeClient.Create(ctx, internalSecret)).To(Succeed())
 					Expect(fakeClient.Create(ctx, cbWithInternalSecret)).To(Succeed())
@@ -426,8 +342,6 @@ var _ = Describe("Reconciler", func() {
 					cbInOther.CredentialsRef = corev1.ObjectReference{Kind: "InternalSecret", APIVersion: "core.gardener.cloud/v1beta1", Namespace: namespaceName, Name: internalSecretName}
 					shootInOther := shoot.DeepCopy()
 					shootInOther.Namespace = otherNamespace
-					shootInOther.Spec.SecretBindingName = nil
-					shootInOther.Spec.CredentialsBindingName = new(credentialsBindingName)
 
 					Expect(fakeClient.Create(ctx, otherNs)).To(Succeed())
 					Expect(fakeClient.Create(ctx, internalSecret)).To(Succeed())
@@ -448,8 +362,6 @@ var _ = Describe("Reconciler", func() {
 					cbWithWI := credentialsBinding.DeepCopy()
 					cbWithWI.CredentialsRef = corev1.ObjectReference{Kind: "WorkloadIdentity", APIVersion: "security.gardener.cloud/v1alpha1", Namespace: namespaceName, Name: workloadIdentityName}
 					shootWithCB := shoot.DeepCopy()
-					shootWithCB.Spec.SecretBindingName = nil
-					shootWithCB.Spec.CredentialsBindingName = new(credentialsBindingName)
 
 					Expect(fakeClient.Create(ctx, wi)).To(Succeed())
 					Expect(fakeClient.Create(ctx, cbWithWI)).To(Succeed())
@@ -474,8 +386,6 @@ var _ = Describe("Reconciler", func() {
 					cbInOther.CredentialsRef = corev1.ObjectReference{Kind: "WorkloadIdentity", APIVersion: "security.gardener.cloud/v1alpha1", Namespace: namespaceName, Name: workloadIdentityName}
 					shootInOther := shoot.DeepCopy()
 					shootInOther.Namespace = otherNamespace
-					shootInOther.Spec.SecretBindingName = nil
-					shootInOther.Spec.CredentialsBindingName = new(credentialsBindingName)
 
 					Expect(fakeClient.Create(ctx, otherNs)).To(Succeed())
 					Expect(fakeClient.Create(ctx, wi)).To(Succeed())

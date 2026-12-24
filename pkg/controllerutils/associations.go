@@ -50,11 +50,6 @@ func DetermineShootsAssociatedTo(ctx context.Context, gardenClient client.Reader
 			if ptr.Deref(shoot.Spec.SeedName, "") == seed.Name {
 				associatedShoots = append(associatedShoots, fmt.Sprintf("%s/%s", shoot.Namespace, shoot.Name))
 			}
-		case *gardencorev1beta1.SecretBinding:
-			binding := obj.(*gardencorev1beta1.SecretBinding)
-			if ptr.Deref(shoot.Spec.SecretBindingName, "") == binding.Name && shoot.Namespace == binding.Namespace {
-				associatedShoots = append(associatedShoots, fmt.Sprintf("%s/%s", shoot.Namespace, shoot.Name))
-			}
 		case *securityv1alpha1.CredentialsBinding:
 			binding := obj.(*securityv1alpha1.CredentialsBinding)
 			if ptr.Deref(shoot.Spec.CredentialsBindingName, "") == binding.Name && shoot.Namespace == binding.Namespace {

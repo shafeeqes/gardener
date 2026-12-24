@@ -36,7 +36,6 @@ var _ = Describe("Reconciler", func() {
 		namespace          = "test-namespace"
 		quotaName          = "test-quota"
 		quota              *gardencorev1beta1.Quota
-		secretBinding      *gardencorev1beta1.SecretBinding
 		credentialsBinding *securityv1alpha1.CredentialsBinding
 		shoot              *gardencorev1beta1.Shoot
 	)
@@ -62,16 +61,6 @@ var _ = Describe("Reconciler", func() {
 			},
 		}
 
-		secretBinding = &gardencorev1beta1.SecretBinding{
-			ObjectMeta: metav1.ObjectMeta{Name: "test-secretbinding", Namespace: namespace},
-			Quotas: []corev1.ObjectReference{
-				{
-					Name:      quotaName,
-					Namespace: namespace,
-				},
-			},
-		}
-
 		credentialsBinding = &securityv1alpha1.CredentialsBinding{
 			ObjectMeta: metav1.ObjectMeta{Name: "test-credentialsbinding", Namespace: namespace},
 			Quotas: []corev1.ObjectReference{
@@ -85,41 +74,9 @@ var _ = Describe("Reconciler", func() {
 		shoot = &gardencorev1beta1.Shoot{
 			ObjectMeta: metav1.ObjectMeta{Name: "test-shoot", Namespace: namespace, CreationTimestamp: metav1.Now()},
 			Spec: gardencorev1beta1.ShootSpec{
-				SecretBindingName: new("test-secretbinding"),
+				CredentialsBindingName: new("test-credentialsbinding"),
 			},
 		}
-	})
-
-	It("should delete the shoot using secret binding because it is expired", func() {
-		expiredTime := shoot.CreationTimestamp.Add(-(time.Duration(*lifetime*24) * time.Hour) * 2)
-		shoot.Annotations = map[string]string{
-			"shoot.gardener.cloud/expiration-timestamp": expiredTime.Format(time.RFC3339),
-		}
-
-		Expect(fakeClient.Create(ctx, quota)).To(Succeed())
-		Expect(fakeClient.Create(ctx, secretBinding)).To(Succeed())
-		Expect(fakeClient.Create(ctx, shoot)).To(Succeed())
-
-		result, err := reconciler.Reconcile(ctx, reconcile.Request{NamespacedName: types.NamespacedName{Name: shoot.Name, Namespace: shoot.Namespace}})
-		Expect(result).To(Equal(reconcile.Result{}))
-		Expect(err).NotTo(HaveOccurred())
-		Expect(fakeClient.Get(ctx, client.ObjectKeyFromObject(shoot), shoot)).To(BeNotFoundError())
-	})
-
-	It("should not delete the shoot using secret binding because it is not expired", func() {
-		notExpiredTime := shoot.CreationTimestamp.Add((time.Duration(*lifetime*24) * time.Hour) * 2)
-		shoot.Annotations = map[string]string{
-			"shoot.gardener.cloud/expiration-timestamp": notExpiredTime.Format(time.RFC3339),
-		}
-
-		Expect(fakeClient.Create(ctx, quota)).To(Succeed())
-		Expect(fakeClient.Create(ctx, secretBinding)).To(Succeed())
-		Expect(fakeClient.Create(ctx, shoot)).To(Succeed())
-
-		result, err := reconciler.Reconcile(ctx, reconcile.Request{NamespacedName: types.NamespacedName{Name: shoot.Name, Namespace: shoot.Namespace}})
-		Expect(result).To(Equal(reconcile.Result{}))
-		Expect(err).NotTo(HaveOccurred())
-		Expect(fakeClient.Get(ctx, client.ObjectKeyFromObject(shoot), shoot)).To(Succeed())
 	})
 
 	It("should delete the shoot using credentials binding because it is expired", func() {
@@ -127,8 +84,6 @@ var _ = Describe("Reconciler", func() {
 		shoot.Annotations = map[string]string{
 			"shoot.gardener.cloud/expiration-timestamp": expiredTime.Format(time.RFC3339),
 		}
-		shoot.Spec.SecretBindingName = nil
-		shoot.Spec.CredentialsBindingName = &credentialsBinding.Name
 
 		Expect(fakeClient.Create(ctx, quota)).To(Succeed())
 		Expect(fakeClient.Create(ctx, credentialsBinding)).To(Succeed())
@@ -145,8 +100,6 @@ var _ = Describe("Reconciler", func() {
 		shoot.Annotations = map[string]string{
 			"shoot.gardener.cloud/expiration-timestamp": notExpiredTime.Format(time.RFC3339),
 		}
-		shoot.Spec.SecretBindingName = nil
-		shoot.Spec.CredentialsBindingName = &credentialsBinding.Name
 
 		Expect(fakeClient.Create(ctx, quota)).To(Succeed())
 		Expect(fakeClient.Create(ctx, credentialsBinding)).To(Succeed())
@@ -160,7 +113,7 @@ var _ = Describe("Reconciler", func() {
 
 	It("should set the expiration timestamp annotation on the shoot", func() {
 		Expect(fakeClient.Create(ctx, quota)).To(Succeed())
-		Expect(fakeClient.Create(ctx, secretBinding)).To(Succeed())
+		Expect(fakeClient.Create(ctx, credentialsBinding)).To(Succeed())
 		Expect(fakeClient.Create(ctx, shoot)).To(Succeed())
 
 		result, err := reconciler.Reconcile(ctx, reconcile.Request{NamespacedName: types.NamespacedName{Name: shoot.Name, Namespace: shoot.Namespace}})

@@ -16,7 +16,6 @@ import (
 	"github.com/Masterminds/semver/v3"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/sets"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -122,37 +121,28 @@ func (b *Builder) WithExposureClassObject(exposureClass *gardencorev1beta1.Expos
 // WithShootCredentialsFrom sets the shootCredentialsFunc attribute at the Builder after fetching it from the given reader.
 func (b *Builder) WithShootCredentialsFrom(gardenReader client.Reader) *Builder {
 	b.shootCredentialsFunc = func(ctx context.Context, shoot *gardencorev1beta1.Shoot) (client.Object, error) {
-		if shoot.Spec.SecretBindingName == nil && shoot.Spec.CredentialsBindingName == nil {
+		if shoot.Spec.CredentialsBindingName == nil {
 			return &corev1.Secret{}, nil
 		}
 
-		var key types.NamespacedName
-		if shoot.Spec.SecretBindingName != nil {
-			binding := &gardencorev1beta1.SecretBinding{}
-			if err := gardenReader.Get(ctx, client.ObjectKey{Namespace: shoot.Namespace, Name: *shoot.Spec.SecretBindingName}, binding); err != nil {
-				return nil, err
-			}
-			key = client.ObjectKey{Namespace: binding.SecretRef.Namespace, Name: binding.SecretRef.Name}
-		} else if shoot.Spec.CredentialsBindingName != nil {
-			binding := &securityv1alpha1.CredentialsBinding{}
-			if err := gardenReader.Get(ctx, client.ObjectKey{Namespace: shoot.Namespace, Name: *shoot.Spec.CredentialsBindingName}, binding); err != nil {
-				return nil, err
-			}
-			key = client.ObjectKey{Namespace: binding.CredentialsRef.Namespace, Name: binding.CredentialsRef.Name}
+		binding := &securityv1alpha1.CredentialsBinding{}
+		if err := gardenReader.Get(ctx, client.ObjectKey{Namespace: shoot.Namespace, Name: *shoot.Spec.CredentialsBindingName}, binding); err != nil {
+			return nil, err
+		}
+		key := client.ObjectKey{Namespace: binding.CredentialsRef.Namespace, Name: binding.CredentialsRef.Name}
 
-			if binding.CredentialsRef.GroupVersionKind() == securityv1alpha1.SchemeGroupVersion.WithKind("WorkloadIdentity") {
-				workloadIdentity := &securityv1alpha1.WorkloadIdentity{}
-				if err := gardenReader.Get(ctx, key, workloadIdentity); err != nil {
-					return nil, err
-				}
-				return workloadIdentity, nil
-			} else if binding.CredentialsRef.GroupVersionKind() == gardencorev1beta1.SchemeGroupVersion.WithKind("InternalSecret") {
-				internalSecret := &gardencorev1beta1.InternalSecret{}
-				if err := gardenReader.Get(ctx, key, internalSecret); err != nil {
-					return nil, err
-				}
-				return internalSecret, nil
+		if binding.CredentialsRef.GroupVersionKind() == securityv1alpha1.SchemeGroupVersion.WithKind("WorkloadIdentity") {
+			workloadIdentity := &securityv1alpha1.WorkloadIdentity{}
+			if err := gardenReader.Get(ctx, key, workloadIdentity); err != nil {
+				return nil, err
 			}
+			return workloadIdentity, nil
+		} else if binding.CredentialsRef.GroupVersionKind() == gardencorev1beta1.SchemeGroupVersion.WithKind("InternalSecret") {
+			internalSecret := &gardencorev1beta1.InternalSecret{}
+			if err := gardenReader.Get(ctx, key, internalSecret); err != nil {
+				return nil, err
+			}
+			return internalSecret, nil
 		}
 
 		secret := &corev1.Secret{}

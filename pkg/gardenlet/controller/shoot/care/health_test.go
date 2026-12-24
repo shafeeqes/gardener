@@ -114,7 +114,7 @@ var _ = Describe("health check", func() {
 			}
 			managedInfraShoot = &gardencorev1beta1.Shoot{
 				Spec: gardencorev1beta1.ShootSpec{
-					SecretBindingName: new("test-binding"),
+					CredentialsBindingName: new("test-binding"),
 					Provider: gardencorev1beta1.Provider{
 						Workers: []gardencorev1beta1.Worker{{Name: "worker"}},
 					},

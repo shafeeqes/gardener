@@ -335,9 +335,9 @@ This reconciler is enabled by default and works as follows:
 1. Projects are considered as "stale"/not actively used when all of the following conditions apply: The namespace associated with the `Project` does not have any...
     1. `Shoot` resources.
     1. `BackupEntry` resources.
-    1. `Secret` or `InternalSecret` resources that are referenced by a `SecretBinding` or a `CredentialsBinding` that is in use by a `Shoot` (not necessarily in the same namespace).
+    1. `Secret` or `InternalSecret` resources that are referenced by a `CredentialsBinding` that is in use by a `Shoot` (not necessarily in the same namespace).
     1. `WorkloadIdentity` resources that are referenced by a `CredentialsBinding` that is in use by a `Shoot` (not necessarily in the same namespace).
-    1. `Quota` resources that are referenced by a `SecretBinding` or a `CredentialsBinding` that is in use by a `Shoot` (not necessarily in the same namespace).
+    1. `Quota` resources that are referenced by a `CredentialsBinding` that is in use by a `Shoot` (not necessarily in the same namespace).
     1. The time period when the project was used for the last time (`status.lastActivityTimestamp`) is longer than the configured `minimumLifetimeDays`
 
 If a project is considered "stale", then its `.status.staleSinceTimestamp` will be set to the time when it was first detected to be stale.
@@ -370,9 +370,9 @@ On a mismatch between the actual and the expected annotations, the reconciler wi
 
 ### [`SecretBinding` Controller](../../pkg/controllermanager/controller/secretbinding)
 
-`SecretBinding`s reference `Secret`s and `Quota`s and are themselves referenced by `Shoot`s.
+`SecretBinding`s reference `Secret`s and `Quota`s.
 The controller adds finalizers to the referenced objects to ensure they don't get deleted while still being referenced.
-Similarly, to ensure that `SecretBinding`s in-use are always present in the system until the last referring `Shoot` gets deleted, the controller adds a finalizer which is only released when there is no `Shoot` referencing the `SecretBinding` anymore.
+`Shoot`s can no longer reference `SecretBinding`s (the `.spec.secretBindingName` field is forbidden), hence the deletion of a `SecretBinding` is not blocked by `Shoot`s.
 
 Referenced `Secret`s will also be labeled with `provider.shoot.gardener.cloud/<type>=true`, where `<type>` is the value of the `.provider.type` of the `SecretBinding`.
 Also, all referenced `Secret`s, as well as `Quota`s, will be labeled with `reference.gardener.cloud/secretbinding=true` to allow for easily filtering for objects referenced by `SecretBinding`s.
@@ -470,7 +470,7 @@ It could also add some operation or task annotations. For more information, see 
 
 #### ["Quota" Reconciler](../../pkg/controllermanager/controller/shoot/quota)
 
-This reconciler might auto-delete shoot clusters in case their referenced `SecretBinding` or `CredentialsBinding` is itself referencing a `Quota` with `.spec.clusterLifetimeDays != nil`.
+This reconciler might auto-delete shoot clusters in case their referenced `CredentialsBinding` is itself referencing a `Quota` with `.spec.clusterLifetimeDays != nil`.
 If the shoot cluster is older than the configured lifetime, then it gets deleted.
 It maintains the expiration time of the `Shoot` in the value of the `shoot.gardener.cloud/expiration-timestamp` annotation.
 This annotation might be overridden, however only by at most twice the value of the `.spec.clusterLifetimeDays`.

@@ -96,10 +96,6 @@ var _ = Describe("Associations", func() {
 			&gardencorev1beta1.Seed{ObjectMeta: metav1.ObjectMeta{Name: "seed"}}, func(s *gardencorev1beta1.Shoot, obj client.Object) {
 				s.Spec.SeedName = new(obj.GetName())
 			}, BeNil()),
-		Entry("should return shoots associated to secretbinding",
-			&gardencorev1beta1.SecretBinding{ObjectMeta: metav1.ObjectMeta{Name: "secretbinding", Namespace: namespace}}, func(s *gardencorev1beta1.Shoot, obj client.Object) {
-				s.Spec.SecretBindingName = new(obj.GetName())
-			}, BeNil()),
 		Entry("should return shoots associated to credentialsbinding",
 			&securityv1alpha1.CredentialsBinding{ObjectMeta: metav1.ObjectMeta{Name: "credentialsbinding", Namespace: namespace}}, func(s *gardencorev1beta1.Shoot, obj client.Object) {
 				s.Spec.CredentialsBindingName = new(obj.GetName())
@@ -110,6 +106,8 @@ var _ = Describe("Associations", func() {
 			}, BeNil()),
 		Entry("should return error if the object is of not supported type",
 			&gardencorev1beta1.BackupBucket{ObjectMeta: metav1.ObjectMeta{Name: "backupbucket"}}, func(_ *gardencorev1beta1.Shoot, _ client.Object) {}, HaveOccurred()),
+		Entry("should return error for secretbinding as it is not supported anymore",
+			&gardencorev1beta1.SecretBinding{ObjectMeta: metav1.ObjectMeta{Name: "secretbinding", Namespace: namespace}}, func(_ *gardencorev1beta1.Shoot, _ client.Object) {}, HaveOccurred()),
 	)
 
 	Describe("#DetermineSecretBindingAssociations", func() {

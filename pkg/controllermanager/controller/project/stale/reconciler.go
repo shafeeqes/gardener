@@ -219,29 +219,6 @@ func (r *Reconciler) projectInUseDueToSecrets(ctx context.Context, namespace str
 		return secretList, err
 	}
 
-	secretBindingRefSecretList, err := getSecrets(v1beta1constants.LabelSecretBindingReference)
-	if err != nil {
-		return false, err
-	}
-
-	secretBindingSecretNames := sets.New[string]()
-	for _, secret := range secretBindingRefSecretList.Items {
-		secretBindingSecretNames.Insert(secret.Name)
-	}
-	if secretBindingSecretNames.Len() > 0 {
-		usedDueToSecretBindings, err := r.relevantSecretBindingsInUse(ctx, func(secretBinding gardencorev1beta1.SecretBinding) bool {
-			return secretBinding.SecretRef.Namespace == namespace && secretBindingSecretNames.Has(secretBinding.SecretRef.Name)
-		})
-		if err != nil {
-			return false, err
-		}
-
-		// exit early if the project is already used because of secrets referenced through secret bindings
-		if usedDueToSecretBindings {
-			return usedDueToSecretBindings, nil
-		}
-	}
-
 	credentialsBindingRefSecretList, err := getSecrets(v1beta1constants.LabelCredentialsBindingReference)
 	if err != nil {
 		return false, err
@@ -277,24 +254,6 @@ func (r *Reconciler) projectInUseDueToQuotas(ctx context.Context, namespace stri
 		return false, nil
 	}
 
-	usedDueToSecretBindings, err := r.relevantSecretBindingsInUse(ctx, func(secretBinding gardencorev1beta1.SecretBinding) bool {
-		for _, quota := range secretBinding.Quotas {
-			if quota.Namespace == namespace && quotaNames.Has(quota.Name) {
-				return true
-			}
-		}
-		return false
-	})
-
-	if err != nil {
-		return false, err
-	}
-
-	// exit early if project is already marked as not stale
-	if usedDueToSecretBindings {
-		return usedDueToSecretBindings, nil
-	}
-
 	return r.relevantCredentialsBindingsInUse(ctx, func(credentialsBinding securityv1alpha1.CredentialsBinding) bool {
 		for _, quota := range credentialsBinding.Quotas {
 			if quota.Namespace == namespace && quotaNames.Has(quota.Name) {
@@ -303,28 +262,6 @@ func (r *Reconciler) projectInUseDueToQuotas(ctx context.Context, namespace stri
 		}
 		return false
 	})
-}
-
-func (r *Reconciler) relevantSecretBindingsInUse(ctx context.Context, isSecretBindingRelevantFunc func(secretBinding gardencorev1beta1.SecretBinding) bool) (bool, error) {
-	secretBindingList := &gardencorev1beta1.SecretBindingList{}
-	if err := r.Client.List(ctx, secretBindingList); err != nil {
-		return false, err
-	}
-
-	namespaceToSecretBindingNames := make(map[string]sets.Set[string])
-	for _, secretBinding := range secretBindingList.Items {
-		if !isSecretBindingRelevantFunc(secretBinding) {
-			continue
-		}
-
-		if _, ok := namespaceToSecretBindingNames[secretBinding.Namespace]; !ok {
-			namespaceToSecretBindingNames[secretBinding.Namespace] = sets.New(secretBinding.Name)
-		} else {
-			namespaceToSecretBindingNames[secretBinding.Namespace].Insert(secretBinding.Name)
-		}
-	}
-
-	return r.secretBindingInUse(ctx, namespaceToSecretBindingNames)
 }
 
 func (r *Reconciler) relevantCredentialsBindingsInUse(ctx context.Context, isCredentialsBindingRelevantFunc func(securityv1alpha1.CredentialsBinding) bool) (bool, error) {
@@ -382,27 +319,6 @@ func (r *Reconciler) markProjectAsStale(ctx context.Context, project *gardencore
 	}
 
 	return r.Client.Status().Patch(ctx, project, patch)
-}
-
-func (r *Reconciler) secretBindingInUse(ctx context.Context, namespaceToSecretBindingNames map[string]sets.Set[string]) (bool, error) {
-	if len(namespaceToSecretBindingNames) == 0 {
-		return false, nil
-	}
-
-	for namespace, secretBindingNames := range namespaceToSecretBindingNames {
-		shootList := &gardencorev1beta1.ShootList{}
-		if err := r.Client.List(ctx, shootList, client.InNamespace(namespace)); err != nil {
-			return false, err
-		}
-
-		for _, shoot := range shootList.Items {
-			if secretBindingNames.Has(ptr.Deref(shoot.Spec.SecretBindingName, "")) {
-				return true, nil
-			}
-		}
-	}
-
-	return false, nil
 }
 
 func (r *Reconciler) credentialsBindingInUse(ctx context.Context, namespaceToCredentialsBindingNames map[string]sets.Set[string]) (bool, error) {

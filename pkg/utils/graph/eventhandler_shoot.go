@@ -46,7 +46,6 @@ func (g *graph) setupShootWatch(ctx context.Context, informer cache.Informer) er
 
 			if !apiequality.Semantic.DeepEqual(oldShoot.Spec.SeedName, newShoot.Spec.SeedName) ||
 				!apiequality.Semantic.DeepEqual(oldShoot.Status.SeedName, newShoot.Status.SeedName) ||
-				!apiequality.Semantic.DeepEqual(oldShoot.Spec.SecretBindingName, newShoot.Spec.SecretBindingName) ||
 				!apiequality.Semantic.DeepEqual(oldShoot.Spec.CredentialsBindingName, newShoot.Spec.CredentialsBindingName) ||
 				!apiequality.Semantic.DeepEqual(oldShoot.Spec.CloudProfile, newShoot.Spec.CloudProfile) ||
 				v1beta1helper.GetShootAuditPolicyConfigMapName(oldShoot.Spec.Kubernetes.KubeAPIServer) != v1beta1helper.GetShootAuditPolicyConfigMapName(newShoot.Spec.Kubernetes.KubeAPIServer) ||
@@ -86,7 +85,7 @@ func (g *graph) hasExpectedShootBindingEdges(shoot *gardencorev1beta1.Shoot) boo
 		bindingVertex, foundBindingVertex := g.getVertex(vertexType, shoot.Namespace, *bindingName)
 		return foundShootVertex && foundBindingVertex && g.graph.HasEdgeFromTo(bindingVertex.id, shootVertex.id)
 	}
-	return hasEdge(VertexTypeSecretBinding, shoot.Spec.SecretBindingName) && hasEdge(VertexTypeCredentialsBinding, shoot.Spec.CredentialsBindingName)
+	return hasEdge(VertexTypeCredentialsBinding, shoot.Spec.CredentialsBindingName)
 }
 
 func (g *graph) HandleShootCreateOrUpdate(ctx context.Context, shoot *gardencorev1beta1.Shoot) {
@@ -104,7 +103,6 @@ func (g *graph) HandleShootCreateOrUpdate(ctx context.Context, shoot *gardencore
 	g.deleteAllIncomingEdges(VertexTypeConfigMap, VertexTypeShoot, shoot.Namespace, shoot.Name)
 	g.deleteAllIncomingEdges(VertexTypeNamespace, VertexTypeShoot, shoot.Namespace, shoot.Name)
 	g.deleteAllIncomingEdges(VertexTypeSecret, VertexTypeShoot, shoot.Namespace, shoot.Name)
-	g.deleteAllIncomingEdges(VertexTypeSecretBinding, VertexTypeShoot, shoot.Namespace, shoot.Name)
 	g.deleteAllIncomingEdges(VertexTypeCredentialsBinding, VertexTypeShoot, shoot.Namespace, shoot.Name)
 	g.deleteAllIncomingEdges(VertexTypeShootState, VertexTypeShoot, shoot.Namespace, shoot.Name)
 	g.deleteAllIncomingEdges(VertexTypeWorkloadIdentity, VertexTypeShoot, shoot.Namespace, shoot.Name)
@@ -118,11 +116,6 @@ func (g *graph) HandleShootCreateOrUpdate(ctx context.Context, shoot *gardencore
 		shootVertex     = g.getOrCreateVertex(VertexTypeShoot, shoot.Namespace, shoot.Name)
 		namespaceVertex = g.getOrCreateVertex(VertexTypeNamespace, "", shoot.Namespace)
 	)
-
-	if shoot.Spec.SecretBindingName != nil {
-		secretBindingVertex := g.getOrCreateVertex(VertexTypeSecretBinding, shoot.Namespace, *shoot.Spec.SecretBindingName)
-		g.addEdge(secretBindingVertex, shootVertex)
-	}
 
 	if shoot.Spec.CredentialsBindingName != nil {
 		credentialsBindingVertex := g.getOrCreateVertex(VertexTypeCredentialsBinding, shoot.Namespace, *shoot.Spec.CredentialsBindingName)

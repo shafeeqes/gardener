@@ -6,7 +6,6 @@ package secretbinding
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 
@@ -78,60 +77,49 @@ func (r *Reconciler) Reconcile(ctx context.Context, request reconcile.Request) (
 			// end TODO
 		}
 
-		associatedShoots, err := controllerutils.DetermineShootsAssociatedTo(ctx, r.Client, secretBinding)
+		log.Info("Deletion accepted")
+
+		mayReleaseSecret, err := r.mayReleaseSecret(ctx, secretBinding.Namespace, secretBinding.Name, secretBinding.SecretRef.Namespace, secretBinding.SecretRef.Name)
 		if err != nil {
 			return reconcile.Result{}, err
 		}
 
-		if len(associatedShoots) == 0 {
-			log.Info("No Shoots are referencing the SecretBinding, deletion accepted")
+		if mayReleaseSecret && errSecret == nil {
+			// Remove shoot provider label and 'referred by a secret binding' label
+			hasProviderLabel, providerLabel := getProviderLabel(secret.Labels)
+			if hasProviderLabel || metav1.HasLabel(secret.ObjectMeta, v1beta1constants.LabelSecretBindingReference) {
+				patch := client.MergeFrom(secret.DeepCopy())
+				delete(secret.Labels, v1beta1constants.LabelSecretBindingReference)
 
-			mayReleaseSecret, err := r.mayReleaseSecret(ctx, secretBinding.Namespace, secretBinding.Name, secretBinding.SecretRef.Namespace, secretBinding.SecretRef.Name)
-			if err != nil {
-				return reconcile.Result{}, err
-			}
+				// We rely on the sync-provider-secret-labels.gardener.cloud webhook to re-add the provider label if needed
+				delete(secret.Labels, providerLabel)
 
-			if mayReleaseSecret && errSecret == nil {
-				// Remove shoot provider label and 'referred by a secret binding' label
-				hasProviderLabel, providerLabel := getProviderLabel(secret.Labels)
-				if hasProviderLabel || metav1.HasLabel(secret.ObjectMeta, v1beta1constants.LabelSecretBindingReference) {
-					patch := client.MergeFrom(secret.DeepCopy())
-					delete(secret.Labels, v1beta1constants.LabelSecretBindingReference)
-
-					// We rely on the sync-provider-secret-labels.gardener.cloud webhook to re-add the provider label if needed
-					delete(secret.Labels, providerLabel)
-
-					if err := r.Client.Patch(ctx, secret, patch); err != nil {
-						return reconcile.Result{}, fmt.Errorf("failed to remove referred label from Secret: %w", err)
-					}
-				}
-
-				if controllerutil.ContainsFinalizer(secret, finalizerName) {
-					log.Info("Removing finalizer", "finalizer", finalizerName)
-					if err := controllerutils.RemoveFinalizers(ctx, r.Client, secret, finalizerName); err != nil {
-						return reconcile.Result{}, fmt.Errorf("failed to remove finalizer from secret: %w", err)
-					}
+				if err := r.Client.Patch(ctx, secret, patch); err != nil {
+					return reconcile.Result{}, fmt.Errorf("failed to remove referred label from Secret: %w", err)
 				}
 			}
 
-			if err := r.removeLabelFromQuotas(ctx, secretBinding.Quotas, secretBinding.Namespace, secretBinding.Name); err != nil {
-				return reconcile.Result{}, err
-			}
-
-			// Remove finalizer from SecretBinding
-			if controllerutil.ContainsFinalizer(secretBinding, gardencorev1beta1.GardenerName) {
-				log.Info("Removing finalizer")
-				if err := controllerutils.RemoveFinalizers(ctx, r.Client, secretBinding, gardencorev1beta1.GardenerName); err != nil {
-					return reconcile.Result{}, fmt.Errorf("failed to remove finalizer: %w", err)
+			if controllerutil.ContainsFinalizer(secret, finalizerName) {
+				log.Info("Removing finalizer", "finalizer", finalizerName)
+				if err := controllerutils.RemoveFinalizers(ctx, r.Client, secret, finalizerName); err != nil {
+					return reconcile.Result{}, fmt.Errorf("failed to remove finalizer from secret: %w", err)
 				}
 			}
-
-			return reconcile.Result{}, nil
 		}
 
-		message := fmt.Sprintf("Cannot delete SecretBinding, because the following Shoots are still referencing it: %+v", associatedShoots)
-		r.Recorder.Eventf(secretBinding, nil, corev1.EventTypeWarning, v1beta1constants.EventResourceReferenced, gardencorev1beta1.EventActionReconcile, message)
-		return reconcile.Result{}, errors.New(message)
+		if err := r.removeLabelFromQuotas(ctx, secretBinding.Quotas, secretBinding.Namespace, secretBinding.Name); err != nil {
+			return reconcile.Result{}, err
+		}
+
+		// Remove finalizer from SecretBinding
+		if controllerutil.ContainsFinalizer(secretBinding, gardencorev1beta1.GardenerName) {
+			log.Info("Removing finalizer")
+			if err := controllerutils.RemoveFinalizers(ctx, r.Client, secretBinding, gardencorev1beta1.GardenerName); err != nil {
+				return reconcile.Result{}, fmt.Errorf("failed to remove finalizer: %w", err)
+			}
+		}
+
+		return reconcile.Result{}, nil
 	}
 
 	if !controllerutil.ContainsFinalizer(secretBinding, gardencorev1beta1.GardenerName) {
