@@ -46,7 +46,10 @@ var _ = Describe("ExposureClass controller test", func() {
 			},
 			Spec: gardencorev1beta1.ShootSpec{
 				ExposureClassName: new(exposureClass.Name),
-				CloudProfileName:  new("test-cloudprofile"),
+				CloudProfile: &gardencorev1beta1.CloudProfileReference{
+					Kind: "CloudProfile",
+					Name: "test-cloudprofile",
+				},
 				SecretBindingName: new("my-provider-account"),
 				Region:            "foo-region",
 				Provider: gardencorev1beta1.Provider{

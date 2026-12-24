@@ -140,7 +140,10 @@ var _ = Describe("Gardenlet controller test", func() {
 					Labels:    map[string]string{testID: testRunID},
 				},
 				Spec: gardencorev1beta1.ShootSpec{
-					CloudProfileName:  new("test-cloudprofile"),
+					CloudProfile: &gardencorev1beta1.CloudProfileReference{
+						Kind: "CloudProfile",
+						Name: "test-cloudprofile",
+					},
 					SecretBindingName: new("my-provider-account"),
 					Region:            "foo-region",
 					Provider: gardencorev1beta1.Provider{

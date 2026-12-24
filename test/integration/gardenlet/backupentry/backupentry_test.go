@@ -206,8 +206,11 @@ var _ = Describe("BackupEntry controller tests", func() {
 			},
 			Spec: gardencorev1beta1.ShootSpec{
 				SecretBindingName: new("test-sb"),
-				CloudProfileName:  new("test-cloudprofile"),
-				Region:            "foo-region",
+				CloudProfile: &gardencorev1beta1.CloudProfileReference{
+					Kind: "CloudProfile",
+					Name: "cloudprofile1",
+				},
+				Region: "foo-region",
 				Provider: gardencorev1beta1.Provider{
 					Type: "provider",
 					Workers: []gardencorev1beta1.Worker{

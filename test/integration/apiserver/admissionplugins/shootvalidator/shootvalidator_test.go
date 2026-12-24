@@ -33,7 +33,10 @@ var _ = Describe("ShootValidator tests", func() {
 				Namespace:    testNamespace.Name,
 			},
 			Spec: gardencorev1beta1.ShootSpec{
-				CloudProfileName:  &cloudProfile.Name,
+				CloudProfile: &gardencorev1beta1.CloudProfileReference{
+					Kind: "CloudProfile",
+					Name: cloudProfile.Name,
+				},
 				SecretBindingName: new(testSecretBinding.Name),
 				Region:            "region",
 				Provider: gardencorev1beta1.Provider{

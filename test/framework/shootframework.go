@@ -154,7 +154,7 @@ func (f *ShootFramework) AddShoot(ctx context.Context, shootName, shootNamespace
 		return fmt.Errorf("could not get shoot: %w", err)
 	}
 
-	f.CloudProfile, err = f.GardenerFramework.GetCloudProfile(ctx, shoot.Spec.CloudProfile, shoot.Namespace, shoot.Spec.CloudProfileName)
+	f.CloudProfile, err = f.GardenerFramework.GetCloudProfile(ctx, shoot.Spec.CloudProfile, shoot.Namespace)
 	if err != nil {
 		return fmt.Errorf("unable to get cloudprofile: %w", err)
 	}
@@ -277,12 +277,6 @@ func (f *ShootFramework) GetCloudProfile(ctx context.Context) (*gardencorev1beta
 			}
 			return &gardencorev1beta1.CloudProfile{Spec: namespacedCloudProfile.Status.CloudProfileSpec}, nil
 		}
-	} else if f.Shoot.Spec.CloudProfileName != nil {
-		cloudProfile := &gardencorev1beta1.CloudProfile{}
-		if err := f.GardenClient.Client().Get(ctx, client.ObjectKey{Name: *f.Shoot.Spec.CloudProfileName}, cloudProfile); err != nil {
-			return nil, fmt.Errorf("could not get Seed's CloudProvider in Garden cluster: %w", err)
-		}
-		return cloudProfile, nil
 	}
 	return nil, errors.New("cloudprofile is required to be set in shoot spec")
 }

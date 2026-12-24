@@ -107,7 +107,10 @@ var _ = DescribeTableSubtree("CloudProfile controller tests", func(isCapabilitie
 
 		if shoot != nil {
 			By("Create Shoot")
-			shoot.Spec.CloudProfileName = &cloudProfile.Name
+			shoot.Spec.CloudProfile = &gardencorev1beta1.CloudProfileReference{
+				Kind: "CloudProfile",
+				Name: cloudProfile.Name,
+			}
 			Eventually(func() error {
 				return testClient.Create(ctx, shoot)
 			}).Should(Succeed())

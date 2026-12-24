@@ -544,7 +544,7 @@ func (f *GardenerFramework) MigrateShoot(ctx context.Context, shoot *gardencorev
 }
 
 // GetCloudProfile returns the cloudprofile from gardener using the cloudprofile reference, alternatively by cloudProfileName.
-func (f *GardenerFramework) GetCloudProfile(ctx context.Context, cloudProfileRef *gardencorev1beta1.CloudProfileReference, namespace string, name *string) (*gardencorev1beta1.CloudProfile, error) {
+func (f *GardenerFramework) GetCloudProfile(ctx context.Context, cloudProfileRef *gardencorev1beta1.CloudProfileReference, namespace string) (*gardencorev1beta1.CloudProfile, error) {
 	// The cloudProfile reference will become the only option once cloudProfileName is deprecated and removed.
 	if cloudProfileRef != nil {
 		switch cloudProfileRef.Kind {
@@ -561,13 +561,6 @@ func (f *GardenerFramework) GetCloudProfile(ctx context.Context, cloudProfileRef
 			}
 			return &gardencorev1beta1.CloudProfile{Spec: namespacedCloudProfile.Status.CloudProfileSpec}, nil
 		}
-	} else if name != nil {
-		// Until cloudProfileName is deprecated, use it as a fallback.
-		cloudProfile := &gardencorev1beta1.CloudProfile{}
-		if err := f.GardenClient.Client().Get(ctx, client.ObjectKey{Name: *name}, cloudProfile); err != nil {
-			return nil, fmt.Errorf("could not get CloudProfile '%s' in Garden cluster: %w", *name, err)
-		}
-		return cloudProfile, nil
 	}
 	return nil, errors.New("cloudprofile is required to be set in shoot spec")
 }

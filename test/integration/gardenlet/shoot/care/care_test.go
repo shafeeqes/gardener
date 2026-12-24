@@ -72,9 +72,12 @@ var _ = Describe("Shoot Care controller tests", func() {
 			},
 			Spec: gardencorev1beta1.ShootSpec{
 				SecretBindingName: new(secretBinding.Name),
-				CloudProfileName:  new("cloudprofile1"),
-				SeedName:          new(seedName),
-				Region:            "europe-central-1",
+				CloudProfile: &gardencorev1beta1.CloudProfileReference{
+					Kind: "CloudProfile",
+					Name: "cloudprofile1",
+				},
+				SeedName: new(seedName),
+				Region:   "europe-central-1",
 				Provider: gardencorev1beta1.Provider{
 					Type: "foo-provider",
 					Workers: []gardencorev1beta1.Worker{
@@ -600,8 +603,11 @@ var _ = Describe("Shoot Care controller tests (self-hosted shoot)", func() {
 				Labels:    map[string]string{testID: testRunID},
 			},
 			Spec: gardencorev1beta1.ShootSpec{
-				CloudProfileName: new("cloudprofile1"),
-				Region:           "europe-central-1",
+				CloudProfile: &gardencorev1beta1.CloudProfileReference{
+					Kind: "CloudProfile",
+					Name: "cloudprofile1",
+				},
+				Region: "europe-central-1",
 				Provider: gardencorev1beta1.Provider{
 					Type: "foo-provider",
 					Workers: []gardencorev1beta1.Worker{

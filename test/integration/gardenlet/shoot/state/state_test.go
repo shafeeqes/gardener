@@ -45,11 +45,14 @@ var _ = Describe("Shoot State controller tests", func() {
 				Labels:       map[string]string{testID: testRunID},
 			},
 			Spec: gardencorev1beta1.ShootSpec{
-				Region:           "local",
-				CloudProfileName: new("local"),
-				Kubernetes:       gardencorev1beta1.Kubernetes{Version: "1.33.1"},
-				Provider:         gardencorev1beta1.Provider{Type: "local"},
-				SeedName:         &seedName,
+				Region: "local",
+				CloudProfile: &gardencorev1beta1.CloudProfileReference{
+					Kind: "CloudProfile",
+					Name: "local",
+				},
+				Kubernetes: gardencorev1beta1.Kubernetes{Version: "1.33.1"},
+				Provider:   gardencorev1beta1.Provider{Type: "local"},
+				SeedName:   &seedName,
 			},
 		}
 		lastOperation = &gardencorev1beta1.LastOperation{

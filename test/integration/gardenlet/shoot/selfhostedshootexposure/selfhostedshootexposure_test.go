@@ -52,7 +52,10 @@ var _ = Describe("SelfHostedShootExposure controller tests", func() {
 				Labels:    map[string]string{testID: testRunID},
 			},
 			Spec: gardencorev1beta1.ShootSpec{
-				CloudProfileName:       new("cloudprofile1"),
+				CloudProfile: &gardencorev1beta1.CloudProfileReference{
+					Kind: "CloudProfile",
+					Name: "cloudprofile1",
+				},
 				CredentialsBindingName: new("credentials"),
 				Region:                 "europe-central-1",
 				Provider: gardencorev1beta1.Provider{

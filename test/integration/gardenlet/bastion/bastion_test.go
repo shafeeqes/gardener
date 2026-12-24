@@ -125,8 +125,11 @@ var _ = Describe("Bastion controller tests", func() {
 			},
 			Spec: gardencorev1beta1.ShootSpec{
 				SecretBindingName: new("my-provider-account"),
-				CloudProfileName:  new("test-cloudprofile"),
-				Region:            "foo-region",
+				CloudProfile: &gardencorev1beta1.CloudProfileReference{
+					Kind: "CloudProfile",
+					Name: "test-cloudprofile",
+				},
+				Region: "foo-region",
 				Provider: gardencorev1beta1.Provider{
 					Type: providerType,
 					Workers: []gardencorev1beta1.Worker{

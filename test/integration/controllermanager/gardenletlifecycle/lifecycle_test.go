@@ -134,9 +134,12 @@ var _ = Describe("Gardenlet Lifecycle controller tests", func() {
 			},
 			Spec: gardencorev1beta1.ShootSpec{
 				SecretBindingName: new("my-provider-account"),
-				CloudProfileName:  new("cloudprofile1"),
-				SeedName:          new(seed.Name),
-				Region:            "europe-central-1",
+				CloudProfile: &gardencorev1beta1.CloudProfileReference{
+					Kind: "CloudProfile",
+					Name: "cloudprofile1",
+				},
+				SeedName: new(seed.Name),
+				Region:   "europe-central-1",
 				Provider: gardencorev1beta1.Provider{
 					Type: "foo-provider",
 					Workers: []gardencorev1beta1.Worker{

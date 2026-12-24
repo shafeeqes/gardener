@@ -74,7 +74,11 @@ var _ = Describe("SecretBinding controller test", func() {
 				Namespace:    testNamespace.Name,
 			},
 			Spec: gardencorev1beta1.ShootSpec{
-				CloudProfileName:  new("test-cloudprofile"),
+				CloudProfile: &gardencorev1beta1.CloudProfileReference{
+					Kind: "CloudProfile",
+					Name: "test-cloudprofile",
+				},
+
 				SecretBindingName: new(secretBinding.Name),
 				Region:            "foo-region",
 				Provider: gardencorev1beta1.Provider{

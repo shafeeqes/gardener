@@ -55,8 +55,11 @@ var _ = Describe("Shoot Status controller tests", func() {
 			Spec: gardencorev1beta1.ShootSpec{
 				SeedName:          &seedName,
 				SecretBindingName: new("test-sb"),
-				CloudProfileName:  new("test-cloudprofile"),
-				Region:            "foo-region",
+				CloudProfile: &gardencorev1beta1.CloudProfileReference{
+					Kind: "CloudProfile",
+					Name: "test-cloudprofile",
+				},
+				Region: "foo-region",
 				Kubernetes: gardencorev1beta1.Kubernetes{
 					Version: "1.32.4",
 					Kubelet: &gardencorev1beta1.KubeletConfig{

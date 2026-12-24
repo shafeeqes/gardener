@@ -23,8 +23,11 @@ var _ = Describe("Shoot retry controller tests", func() {
 			ObjectMeta: metav1.ObjectMeta{GenerateName: "test-", Namespace: testNamespace.Name},
 			Spec: gardencorev1beta1.ShootSpec{
 				SecretBindingName: new("my-provider-account"),
-				CloudProfileName:  new("cloudprofile1"),
-				Region:            "europe-central-1",
+				CloudProfile: &gardencorev1beta1.CloudProfileReference{
+					Kind: "CloudProfile",
+					Name: "cloudprofile1",
+				},
+				Region: "europe-central-1",
 				Provider: gardencorev1beta1.Provider{
 					Type: "foo-provider",
 					Workers: []gardencorev1beta1.Worker{

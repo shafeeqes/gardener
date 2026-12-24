@@ -115,8 +115,11 @@ var _ = Describe("ManagedSeed controller test", func() {
 				Labels:    map[string]string{testID: testRunID},
 			},
 			Spec: gardencorev1beta1.ShootSpec{
-				SeedName:         &seed.Name,
-				CloudProfileName: new("foo"),
+				SeedName: &seed.Name,
+				CloudProfile: &gardencorev1beta1.CloudProfileReference{
+					Kind: "CloudProfile",
+					Name: "foo",
+				},
 				Kubernetes: gardencorev1beta1.Kubernetes{
 					Version: "1.31.1",
 				},

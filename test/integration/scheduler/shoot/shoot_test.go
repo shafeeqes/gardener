@@ -922,9 +922,12 @@ func createShoot(shootName, cloudProfile, region string, schedulerName, dnsDomai
 			Namespace: testNamespace.Name,
 		},
 		Spec: gardencorev1beta1.ShootSpec{
-			ControlPlane:     controlPlane,
-			CloudProfileName: &cloudProfile,
-			Region:           region,
+			ControlPlane: controlPlane,
+			CloudProfile: &gardencorev1beta1.CloudProfileReference{
+				Kind: "CloudProfile",
+				Name: cloudProfile,
+			},
+			Region: region,
 			Provider: gardencorev1beta1.Provider{
 				Type: "provider-type",
 				Workers: func() []gardencorev1beta1.Worker {

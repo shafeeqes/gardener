@@ -721,8 +721,11 @@ var _ = Describe("ControllerInstallation controller tests", func() {
 						Namespace: gardenNamespace.Name,
 					},
 					Spec: gardencorev1beta1.ShootSpec{
-						CloudProfileName: new("test-cloudprofile"),
-						Region:           "foo-region",
+						CloudProfile: &gardencorev1beta1.CloudProfileReference{
+							Kind: "CloudProfile",
+							Name: "test-cloudprofile",
+						},
+						Region: "foo-region",
 						Provider: gardencorev1beta1.Provider{
 							Type: "foo-provider",
 							Workers: []gardencorev1beta1.Worker{
@@ -936,10 +939,13 @@ var _ = Describe("ControllerInstallation controller tests", func() {
 						Namespace: projectNamespace.Name,
 					},
 					Spec: gardencorev1beta1.ShootSpec{
-						CloudProfileName: new("test-cloudprofile"),
-						Region:           "foo-region",
-						Provider:         gardencorev1beta1.Provider{Type: "foo-provider"},
-						Kubernetes:       gardencorev1beta1.Kubernetes{Version: "1.31.1"},
+						CloudProfile: &gardencorev1beta1.CloudProfileReference{
+							Kind: "CloudProfile",
+							Name: "test-cloudprofile",
+						},
+						Region:     "foo-region",
+						Provider:   gardencorev1beta1.Provider{Type: "foo-provider"},
+						Kubernetes: gardencorev1beta1.Kubernetes{Version: "1.31.1"},
 					},
 				}
 				Expect(testClient.Create(ctx, selfHostedShoot)).To(Succeed())

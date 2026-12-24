@@ -59,8 +59,11 @@ var _ = Describe("Project controller tests", func() {
 			},
 			Spec: gardencorev1beta1.ShootSpec{
 				SecretBindingName: new("mysecretbinding"),
-				CloudProfileName:  new("cloudprofile1"),
-				Region:            "europe-central-1",
+				CloudProfile: &gardencorev1beta1.CloudProfileReference{
+					Kind: "CloudProfile",
+					Name: "cloudprofile1",
+				},
+				Region: "europe-central-1",
 				Provider: gardencorev1beta1.Provider{
 					Type: "foo-provider",
 					Workers: []gardencorev1beta1.Worker{
