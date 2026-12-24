@@ -29,7 +29,6 @@ var _ = Describe("finalizerremoval", func() {
 			finalizers []string
 
 			namespace              = "default"
-			secretBindingName      = "binding-1"
 			credentialsBindingName = "credentials-binding-1"
 			shootName              = "shoot-1"
 
@@ -50,57 +49,11 @@ var _ = Describe("finalizerremoval", func() {
 				},
 				Spec: gardencorev1beta1.ShootSpec{
 					CredentialsBindingName: new(credentialsBindingName),
-					SecretBindingName:      new(secretBindingName),
 				},
 			}
 
 			gardenCoreInformerFactory = gardencoreinformers.NewSharedInformerFactory(nil, 0)
 			admissionHandler.SetCoreInformerFactory(gardenCoreInformerFactory)
-		})
-
-		Context("SecretBinding", func() {
-			var coreSecretBinding *core.SecretBinding
-
-			BeforeEach(func() {
-				coreSecretBinding = &core.SecretBinding{
-					ObjectMeta: metav1.ObjectMeta{
-						Name:       secretBindingName,
-						Namespace:  namespace,
-						Finalizers: finalizers,
-					},
-				}
-			})
-
-			It("should admit the removal because object is not used by any shoot", func() {
-				attrs := admission.NewAttributesRecord(&core.SecretBinding{}, coreSecretBinding, core.Kind("SecretBinding").WithVersion("version"), "", coreSecretBinding.Name, core.Resource("SecretBinding").WithVersion("version"), "", admission.Delete, &metav1.DeleteOptions{}, false, nil)
-
-				Expect(admissionHandler.Validate(ctx, attrs, nil)).NotTo(HaveOccurred())
-			})
-
-			It("should admit the removal because finalizer is irrelevant", func() {
-				newSecretBinding := coreSecretBinding.DeepCopy()
-				coreSecretBinding.Finalizers = append(coreSecretBinding.Finalizers, "irrelevant-finalizer")
-
-				attrs := admission.NewAttributesRecord(newSecretBinding, coreSecretBinding, core.Kind("SecretBinding").WithVersion("version"), "", coreSecretBinding.Name, core.Resource("SecretBinding").WithVersion("version"), "", admission.Delete, &metav1.DeleteOptions{}, false, nil)
-
-				Expect(admissionHandler.Validate(ctx, attrs, nil)).NotTo(HaveOccurred())
-			})
-
-			It("should reject the removal because object is not used by any shoot", func() {
-				newSecretBinding := coreSecretBinding.DeepCopy()
-				newSecretBinding.Finalizers = nil
-
-				secondShoot := shoot.DeepCopy()
-				secondShoot.Name = shootName + "-2"
-				secondShoot.Spec.SecretBindingName = new(secretBindingName + "-2")
-
-				Expect(gardenCoreInformerFactory.Core().V1beta1().Shoots().Informer().GetStore().Add(shoot)).To(Succeed())
-				Expect(gardenCoreInformerFactory.Core().V1beta1().Shoots().Informer().GetStore().Add(secondShoot)).To(Succeed())
-
-				attrs := admission.NewAttributesRecord(newSecretBinding, coreSecretBinding, core.Kind("SecretBinding").WithVersion("version"), "", coreSecretBinding.Name, core.Resource("SecretBinding").WithVersion("version"), "", admission.Delete, &metav1.DeleteOptions{}, false, nil)
-
-				Expect(admissionHandler.Validate(ctx, attrs, nil)).To(MatchError(ContainSubstring("finalizer must not be removed")))
-			})
 		})
 
 		Context("CredentialsBinding", func() {
@@ -137,7 +90,7 @@ var _ = Describe("finalizerremoval", func() {
 
 				secondShoot := shoot.DeepCopy()
 				secondShoot.Name = shootName + "-2"
-				secondShoot.Spec.CredentialsBindingName = new(secretBindingName + "-2")
+				secondShoot.Spec.CredentialsBindingName = new(credentialsBindingName + "-2")
 
 				Expect(gardenCoreInformerFactory.Core().V1beta1().Shoots().Informer().GetStore().Add(shoot)).To(Succeed())
 				Expect(gardenCoreInformerFactory.Core().V1beta1().Shoots().Informer().GetStore().Add(secondShoot)).To(Succeed())

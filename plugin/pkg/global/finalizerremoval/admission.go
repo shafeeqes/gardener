@@ -112,24 +112,6 @@ func (f *FinalizerRemoval) Validate(_ context.Context, a admission.Attributes, _
 	}
 
 	switch a.GetKind().GroupKind() {
-	case core.Kind("SecretBinding"):
-		binding, ok := a.GetObject().(*core.SecretBinding)
-		if !ok {
-			return apierrors.NewBadRequest("could not convert resource into SecretBinding object")
-		}
-
-		// Allow removal of `gardener` finalizer only if the SecretBinding is not used by any shoot.
-		if isFinalizerRemoved(oldObj, newObj, gardencorev1beta1.GardenerName) {
-			inUse, err := f.isUsedByShoot(binding.Namespace, func(shoot *gardencorev1beta1.Shoot) bool {
-				return ptr.Deref(shoot.Spec.SecretBindingName, "") == binding.Name
-			})
-			if err != nil {
-				return apierrors.NewInternalError(fmt.Errorf("error checking if secret binding is in use: %w", err))
-			}
-			if inUse {
-				return admission.NewForbidden(a, fmt.Errorf("finalizer must not be removed - secret binding %s/%s is still in use by at least one shoot", binding.Namespace, binding.Name))
-			}
-		}
 	case security.Kind("CredentialsBinding"):
 		binding, ok := a.GetObject().(*security.CredentialsBinding)
 		if !ok {

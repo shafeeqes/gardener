@@ -57,7 +57,6 @@ type ManagedSeed struct {
 
 	shootLister              gardencorev1beta1listers.ShootLister
 	seedLister               gardencorev1beta1listers.SeedLister
-	secretBindingLister      gardencorev1beta1listers.SecretBindingLister
 	credentialsBindingLister securityv1alpha1listers.CredentialsBindingLister
 	secretLister             kubecorev1listers.SecretLister
 	coreClient               gardencoreclientset.Interface
@@ -96,10 +95,7 @@ func (v *ManagedSeed) SetCoreInformerFactory(f gardencoreinformers.SharedInforme
 	seedInformer := f.Core().V1beta1().Seeds()
 	v.seedLister = seedInformer.Lister()
 
-	secretBindingInformer := f.Core().V1beta1().SecretBindings()
-	v.secretBindingLister = secretBindingInformer.Lister()
-
-	readyFuncs = append(readyFuncs, shootInformer.Informer().HasSynced, seedInformer.Informer().HasSynced, secretBindingInformer.Informer().HasSynced)
+	readyFuncs = append(readyFuncs, shootInformer.Informer().HasSynced, seedInformer.Informer().HasSynced)
 }
 
 // SetSecurityInformerFactory gets Lister from SharedInformerFactory.
@@ -135,9 +131,6 @@ func (v *ManagedSeed) ValidateInitialization() error {
 	}
 	if v.seedLister == nil {
 		return errors.New("missing seed lister")
-	}
-	if v.secretBindingLister == nil {
-		return errors.New("missing secret binding lister")
 	}
 	if v.credentialsBindingLister == nil {
 		return errors.New("missing credentials binding lister")
@@ -411,20 +404,6 @@ func (v *ManagedSeed) getSeedDNSProviderForCustomDomain(shoot *gardencorev1beta1
 			Kind:       creds.Kind,
 			Name:       creds.Name,
 			Namespace:  shoot.Namespace,
-		}
-	} else if shoot.Spec.SecretBindingName != nil {
-		secretBinding, err := v.secretBindingLister.SecretBindings(shoot.Namespace).Get(*shoot.Spec.SecretBindingName)
-		if err != nil {
-			if apierrors.IsNotFound(err) {
-				return nil, fmt.Errorf("secret binding %s/%s not found", shoot.Namespace, *shoot.Spec.SecretBindingName)
-			}
-			return nil, apierrors.NewInternalError(fmt.Errorf("could not get secret binding %s/%s: %v", shoot.Namespace, *shoot.Spec.SecretBindingName, err))
-		}
-		credentialsRef = &corev1.ObjectReference{
-			APIVersion: corev1.SchemeGroupVersion.String(),
-			Kind:       "Secret",
-			Name:       secretBinding.SecretRef.Name,
-			Namespace:  secretBinding.SecretRef.Namespace,
 		}
 	} else if shoot.Spec.CredentialsBindingName != nil {
 		credentialsBinding, err := v.credentialsBindingLister.CredentialsBindings(shoot.Namespace).Get(*shoot.Spec.CredentialsBindingName)

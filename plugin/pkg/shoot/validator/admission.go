@@ -321,14 +321,6 @@ func (v *ValidateShoot) Validate(ctx context.Context, a admission.Attributes, _ 
 		return apierrors.NewInternalError(fmt.Errorf("could not find referenced project: %+v", err.Error()))
 	}
 
-	var secretBinding *gardencorev1beta1.SecretBinding
-	if shoot.Spec.SecretBindingName != nil {
-		secretBinding, err = v.secretBindingLister.SecretBindings(shoot.Namespace).Get(*shoot.Spec.SecretBindingName)
-		if err != nil {
-			return apierrors.NewInternalError(fmt.Errorf("could not find referenced secret binding: %+v", err.Error()))
-		}
-	}
-
 	var credentialsBinding *securityv1alpha1.CredentialsBinding
 	if shoot.Spec.CredentialsBindingName != nil {
 		credentialsBinding, err = v.credentialsBindingLister.CredentialsBindings(shoot.Namespace).Get(*shoot.Spec.CredentialsBindingName)
@@ -342,7 +334,6 @@ func (v *ValidateShoot) Validate(ctx context.Context, a admission.Attributes, _ 
 		cloudProfileSpec:   cloudProfileSpec,
 		project:            project,
 		seed:               seed,
-		secretBinding:      secretBinding,
 		credentialsBinding: credentialsBinding,
 		shoot:              shoot,
 		oldShoot:           oldShoot,
@@ -401,7 +392,6 @@ type validationContext struct {
 	cloudProfileSpec   *gardencorev1beta1.CloudProfileSpec
 	project            *gardencorev1beta1.Project
 	seed               *gardencorev1beta1.Seed
-	secretBinding      *gardencorev1beta1.SecretBinding
 	credentialsBinding *securityv1alpha1.CredentialsBinding
 	shoot              *core.Shoot
 	oldShoot           *core.Shoot
@@ -690,6 +680,9 @@ func (c *validationContext) validateShootHibernation(a admission.Attributes) err
 	return nil
 }
 
+// validateSecretBindingToCredentialsBindingMigration ensures that Shoots still referencing a SecretBinding via the
+// deprecated spec.secretBindingName field keep referencing the same Secret when migrating to a CredentialsBinding.
+// TODO: Remove this function together with the deprecated spec.secretBindingName field.
 func (c *validationContext) validateSecretBindingToCredentialsBindingMigration(
 	a admission.Attributes,
 	secretBindingLister gardencorev1beta1listers.SecretBindingLister,
@@ -1000,14 +993,6 @@ func (c *validationContext) validateProvider(a admission.Attributes) field.Error
 func (c *validationContext) validateProviderType(path *field.Path) *field.Error {
 	if c.shoot.Spec.Provider.Type != c.cloudProfileSpec.Type {
 		return field.Invalid(path.Child("type"), c.shoot.Spec.Provider.Type, fmt.Sprintf("provider type in shoot must equal provider type of referenced CloudProfile: %q", c.cloudProfileSpec.Type))
-	}
-
-	if c.secretBinding != nil && !v1beta1helper.SecretBindingHasType(c.secretBinding, c.shoot.Spec.Provider.Type) {
-		var secretBindingProviderType string
-		if c.secretBinding.Provider != nil {
-			secretBindingProviderType = c.secretBinding.Provider.Type
-		}
-		return field.Invalid(path.Child("type"), c.shoot.Spec.Provider.Type, fmt.Sprintf("provider type in shoot must match provider type of referenced SecretBinding: %q", secretBindingProviderType))
 	}
 
 	if c.credentialsBinding != nil && c.credentialsBinding.Provider.Type != c.shoot.Spec.Provider.Type {

@@ -84,7 +84,6 @@ type ReferenceManager struct {
 	namespacedCloudProfileLister gardencorev1beta1listers.NamespacedCloudProfileLister
 	seedLister                   gardencorev1beta1listers.SeedLister
 	shootLister                  gardencorev1beta1listers.ShootLister
-	secretBindingLister          gardencorev1beta1listers.SecretBindingLister
 	internalSecretLister         gardencorev1beta1listers.InternalSecretLister
 	credentialsBindingLister     securityv1alpha1listers.CredentialsBindingLister
 	workloadIdentityLister       securityv1alpha1listers.WorkloadIdentityLister
@@ -150,9 +149,6 @@ func (r *ReferenceManager) SetCoreInformerFactory(f gardencoreinformers.SharedIn
 	namespacedCloudProfileInformer := f.Core().V1beta1().NamespacedCloudProfiles()
 	r.namespacedCloudProfileLister = namespacedCloudProfileInformer.Lister()
 
-	secretBindingInformer := f.Core().V1beta1().SecretBindings()
-	r.secretBindingLister = secretBindingInformer.Lister()
-
 	quotaInformer := f.Core().V1beta1().Quotas()
 	r.quotaLister = quotaInformer.Lister()
 
@@ -174,7 +170,6 @@ func (r *ReferenceManager) SetCoreInformerFactory(f gardencoreinformers.SharedIn
 		backupBucketInformer.Informer().HasSynced,
 		cloudProfileInformer.Informer().HasSynced,
 		namespacedCloudProfileInformer.Informer().HasSynced,
-		secretBindingInformer.Informer().HasSynced,
 		quotaInformer.Informer().HasSynced,
 		projectInformer.Informer().HasSynced,
 		controllerDeploymentInformer.Informer().HasSynced,
@@ -264,9 +259,6 @@ func (r *ReferenceManager) ValidateInitialization() error {
 	}
 	if r.shootLister == nil {
 		return errors.New("missing shoot lister")
-	}
-	if r.secretBindingLister == nil {
-		return errors.New("missing secret binding lister")
 	}
 	if r.credentialsBindingLister == nil {
 		return errors.New("missing credentials binding lister")
@@ -867,9 +859,6 @@ func (r *ReferenceManager) ensureBindingReferences(ctx context.Context, attribut
 		credentialsName = b.SecretRef.Name
 		credentialsKind = "Secret"
 		providerTypes = helper.GetSecretBindingTypes(b)
-		credentialsReferenced = func(shoot *gardencorev1beta1.Shoot) bool {
-			return ptr.Deref(shoot.Spec.SecretBindingName, "") == b.Name
-		}
 
 	case security.Kind("CredentialsBinding"):
 		b, ok := binding.(*security.CredentialsBinding)
@@ -912,7 +901,7 @@ func (r *ReferenceManager) ensureBindingReferences(ctx context.Context, attribut
 	}
 
 	for _, shoot := range shoots {
-		if !credentialsReferenced(shoot) {
+		if credentialsReferenced == nil || !credentialsReferenced(shoot) {
 			continue
 		}
 
@@ -1032,12 +1021,6 @@ func (r *ReferenceManager) ensureShootReferences(ctx context.Context, attributes
 			if _, err := r.seedLister.Get(*shoot.Spec.SeedName); err != nil {
 				return err
 			}
-		}
-	}
-
-	if shoot.Spec.SecretBindingName != nil && !apiequality.Semantic.DeepEqual(oldShoot.Spec.SecretBindingName, shoot.Spec.SecretBindingName) {
-		if _, err := r.secretBindingLister.SecretBindings(shoot.Namespace).Get(*shoot.Spec.SecretBindingName); err != nil {
-			return err
 		}
 	}
 

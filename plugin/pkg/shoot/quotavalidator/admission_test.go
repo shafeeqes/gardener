@@ -35,7 +35,6 @@ var _ = Describe("quotavalidator", func() {
 			fakeClock               *testclock.FakeClock
 			shoot                   core.Shoot
 			oldShoot                core.Shoot
-			secretBinding           gardencorev1beta1.SecretBinding
 			credentialsBinding      securityv1alpha1.CredentialsBinding
 			quotaProject            gardencorev1beta1.Quota
 			quotaSecret             gardencorev1beta1.Quota
@@ -123,22 +122,6 @@ var _ = Describe("quotavalidator", func() {
 				},
 			}
 
-			secretBindingBase = gardencorev1beta1.SecretBinding{
-				ObjectMeta: metav1.ObjectMeta{
-					Namespace: namespace,
-					Name:      "test-binding",
-				},
-				Quotas: []corev1.ObjectReference{
-					{
-						Namespace: trialNamespace,
-						Name:      "project-quota",
-					},
-					{
-						Namespace: trialNamespace,
-						Name:      "secret-quota",
-					},
-				},
-			}
 			credentialsBindingBase = securityv1alpha1.CredentialsBinding{
 				ObjectMeta: metav1.ObjectMeta{
 					Namespace: namespace,
@@ -204,8 +187,8 @@ var _ = Describe("quotavalidator", func() {
 					Name:      "test-shoot",
 				},
 				Spec: core.ShootSpec{
-					CloudProfile:      &core.CloudProfileReference{Kind: "CloudProfile", Name: "profile"},
-					SecretBindingName: new("test-binding"),
+					CloudProfile:           &core.CloudProfileReference{Kind: "CloudProfile", Name: "profile"},
+					CredentialsBindingName: new("test-credentials-binding"),
 					Provider: core.Provider{
 						Workers: workersBase,
 					},
@@ -221,8 +204,8 @@ var _ = Describe("quotavalidator", func() {
 					Name:      "test-shoot",
 				},
 				Spec: gardencorev1beta1.ShootSpec{
-					CloudProfile:      &gardencorev1beta1.CloudProfileReference{Kind: "CloudProfile", Name: "profile"},
-					SecretBindingName: new("test-binding"),
+					CloudProfile:           &gardencorev1beta1.CloudProfileReference{Kind: "CloudProfile", Name: "profile"},
+					CredentialsBindingName: new("test-credentials-binding"),
 					Provider: gardencorev1beta1.Provider{
 						Workers: []gardencorev1beta1.Worker{
 							{
@@ -249,7 +232,6 @@ var _ = Describe("quotavalidator", func() {
 		BeforeEach(func() {
 			shoot = *shootBase.DeepCopy()
 			cloudProfile = *cloudProfileBase.DeepCopy()
-			secretBinding = *secretBindingBase.DeepCopy()
 			credentialsBinding = *credentialsBindingBase.DeepCopy()
 			quotaProject = *quotaProjectBase.DeepCopy()
 			quotaSecret = *quotaSecretBase.DeepCopy()
@@ -265,10 +247,10 @@ var _ = Describe("quotavalidator", func() {
 			Expect(coreInformerFactory.Core().V1beta1().CloudProfiles().Informer().GetStore().Add(&cloudProfile)).To(Succeed())
 			Expect(coreInformerFactory.Core().V1beta1().Quotas().Informer().GetStore().Add(&quotaProject)).To(Succeed())
 			Expect(coreInformerFactory.Core().V1beta1().Quotas().Informer().GetStore().Add(&quotaSecret)).To(Succeed())
-			Expect(coreInformerFactory.Core().V1beta1().SecretBindings().Informer().GetStore().Add(&secretBindingBase)).To(Succeed())
 
 			securityInformerFactory = securityinformers.NewSharedInformerFactory(nil, 0)
 			admissionHandler.SetSecurityInformerFactory(securityInformerFactory)
+			Expect(securityInformerFactory.Security().V1alpha1().CredentialsBindings().Informer().GetStore().Add(&credentialsBindingBase)).To(Succeed())
 
 		})
 
@@ -292,21 +274,6 @@ var _ = Describe("quotavalidator", func() {
 				shoot2 := *versionedShootBase.DeepCopy()
 				shoot2.Name = "test-shoot-2"
 
-				Expect(coreInformerFactory.Core().V1beta1().Shoots().Informer().GetStore().Add(&shoot2)).To(Succeed())
-
-				attrs := admission.NewAttributesRecord(&shoot, nil, core.Kind("Shoot").WithVersion("version"), shoot.Namespace, shoot.Name, core.Resource("shoots").WithVersion("version"), "", admission.Create, &metav1.CreateOptions{}, false, nil)
-
-				err2 := admissionHandler.Validate(context.TODO(), attrs, nil)
-				Expect(err2).To(HaveOccurred())
-			})
-
-			It("should fail because other shoots exhaust quota limits via credentials binding", func() {
-				shoot2 := *versionedShootBase.DeepCopy()
-				shoot2.Name = "test-shoot-2"
-				shoot2.Spec.SecretBindingName = nil
-				shoot2.Spec.CredentialsBindingName = new(credentialsBinding.Name)
-
-				Expect(securityInformerFactory.Security().V1alpha1().CredentialsBindings().Informer().GetStore().Add(&credentialsBinding)).To(Succeed())
 				Expect(coreInformerFactory.Core().V1beta1().Shoots().Informer().GetStore().Add(&shoot2)).To(Succeed())
 
 				attrs := admission.NewAttributesRecord(&shoot, nil, core.Kind("Shoot").WithVersion("version"), shoot.Namespace, shoot.Name, core.Resource("shoots").WithVersion("version"), "", admission.Create, &metav1.CreateOptions{}, false, nil)
@@ -377,16 +344,16 @@ var _ = Describe("quotavalidator", func() {
 				Expect(err).NotTo(HaveOccurred())
 			})
 
-			It("should pass because shoots secret binding has no quotas referenced", func() {
-				secretBinding.Quotas = make([]corev1.ObjectReference, 0)
-				Expect(coreInformerFactory.Core().V1beta1().SecretBindings().Informer().GetStore().Add(&secretBinding)).To(Succeed())
+			It("should pass because shoots credentials binding has no quotas referenced", func() {
+				credentialsBinding.Quotas = make([]corev1.ObjectReference, 0)
+				Expect(securityInformerFactory.Security().V1alpha1().CredentialsBindings().Informer().GetStore().Add(&credentialsBinding)).To(Succeed())
 				attrs := admission.NewAttributesRecord(&shoot, nil, core.Kind("Shoot").WithVersion("version"), shoot.Namespace, shoot.Name, core.Resource("shoots").WithVersion("version"), "", admission.Create, &metav1.CreateOptions{}, false, nil)
 
 				err := admissionHandler.Validate(context.TODO(), attrs, nil)
 				Expect(err).NotTo(HaveOccurred())
 			})
 
-			It("should pass shoots secret binding having quota with no metrics", func() {
+			It("should pass shoots credentials binding having quota with no metrics", func() {
 				emptyQuotaName := "empty-quota"
 				emptyQuota := gardencorev1beta1.Quota{
 					ObjectMeta: metav1.ObjectMeta{
@@ -402,7 +369,7 @@ var _ = Describe("quotavalidator", func() {
 						Metrics: corev1.ResourceList{},
 					},
 				}
-				secretBinding.Quotas = []corev1.ObjectReference{
+				credentialsBinding.Quotas = []corev1.ObjectReference{
 					{
 						Namespace: trialNamespace,
 						Name:      emptyQuotaName,
@@ -410,7 +377,7 @@ var _ = Describe("quotavalidator", func() {
 				}
 
 				Expect(coreInformerFactory.Core().V1beta1().Quotas().Informer().GetStore().Add(&emptyQuota)).To(Succeed())
-				Expect(coreInformerFactory.Core().V1beta1().SecretBindings().Informer().GetStore().Add(&secretBinding)).To(Succeed())
+				Expect(securityInformerFactory.Security().V1alpha1().CredentialsBindings().Informer().GetStore().Add(&credentialsBinding)).To(Succeed())
 				attrs := admission.NewAttributesRecord(&shoot, nil, core.Kind("Shoot").WithVersion("version"), shoot.Namespace, shoot.Name, core.Resource("shoots").WithVersion("version"), "", admission.Create, &metav1.CreateOptions{}, false, nil)
 
 				err := admissionHandler.Validate(context.TODO(), attrs, nil)

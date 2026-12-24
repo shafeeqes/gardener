@@ -58,7 +58,6 @@ type QuotaValidator struct {
 	shootLister                  gardencorev1beta1listers.ShootLister
 	cloudProfileLister           gardencorev1beta1listers.CloudProfileLister
 	namespacedCloudProfileLister gardencorev1beta1listers.NamespacedCloudProfileLister
-	secretBindingLister          gardencorev1beta1listers.SecretBindingLister
 	credentialsBindingLister     securityv1alpha1listers.CredentialsBindingLister
 	quotaLister                  gardencorev1beta1listers.QuotaLister
 	readyFunc                    admission.ReadyFunc
@@ -97,13 +96,10 @@ func (q *QuotaValidator) SetCoreInformerFactory(f gardencoreinformers.SharedInfo
 	namespacedCloudProfileInformer := f.Core().V1beta1().NamespacedCloudProfiles()
 	q.namespacedCloudProfileLister = namespacedCloudProfileInformer.Lister()
 
-	secretBindingInformer := f.Core().V1beta1().SecretBindings()
-	q.secretBindingLister = secretBindingInformer.Lister()
-
 	quotaInformer := f.Core().V1beta1().Quotas()
 	q.quotaLister = quotaInformer.Lister()
 
-	readyFuncs = append(readyFuncs, shootInformer.Informer().HasSynced, cloudProfileInformer.Informer().HasSynced, secretBindingInformer.Informer().HasSynced, quotaInformer.Informer().HasSynced)
+	readyFuncs = append(readyFuncs, shootInformer.Informer().HasSynced, cloudProfileInformer.Informer().HasSynced, quotaInformer.Informer().HasSynced)
 }
 
 // SetSecurityInformerFactory gets Lister from SharedInformerFactory.
@@ -124,9 +120,6 @@ func (q *QuotaValidator) ValidateInitialization() error {
 	}
 	if q.namespacedCloudProfileLister == nil {
 		return errors.New("missing namespacedCloudProfile lister")
-	}
-	if q.secretBindingLister == nil {
-		return errors.New("missing secretBinding lister")
 	}
 	if q.quotaLister == nil {
 		return errors.New("missing quota lister")
@@ -197,13 +190,7 @@ func (q *QuotaValidator) Validate(_ context.Context, a admission.Attributes, _ a
 	}
 
 	var quotas []corev1.ObjectReference
-	if shoot.Spec.SecretBindingName != nil {
-		secretBinding, err := q.secretBindingLister.SecretBindings(shoot.Namespace).Get(*shoot.Spec.SecretBindingName)
-		if err != nil {
-			return apierrors.NewInternalError(err)
-		}
-		quotas = secretBinding.Quotas
-	} else if shoot.Spec.CredentialsBindingName != nil {
+	if shoot.Spec.CredentialsBindingName != nil {
 		// TODO(dimityrmirchev): This code should eventually handle references to workload identities
 		credentialsBindings, err := q.credentialsBindingLister.CredentialsBindings(shoot.Namespace).Get(*shoot.Spec.CredentialsBindingName)
 		if err != nil {
@@ -325,45 +312,20 @@ func (q *QuotaValidator) findShootsReferQuota(quota gardencorev1beta1.Quota, sho
 	if scope == "project" {
 		namespace = shoot.Namespace
 	}
-	allSecretBindings, err := q.secretBindingLister.SecretBindings(namespace).List(labels.Everything())
-	if err != nil {
-		return nil, err
-	}
 	allCredentialsBindings, err := q.credentialsBindingLister.CredentialsBindings(namespace).List(labels.Everything())
 	if err != nil {
 		return nil, err
 	}
 
-	// Group bindings by namespace and split them by kind
-	type groupedBindings struct {
-		secretBindings      sets.Set[string]
-		credentialsBindings sets.Set[string]
-	}
-	bindings := map[string]groupedBindings{}
-	for _, binding := range allSecretBindings {
-		for _, quotaRef := range binding.Quotas {
-			if quota.Name == quotaRef.Name && quota.Namespace == quotaRef.Namespace {
-				if _, ok := bindings[binding.Namespace]; !ok {
-					bindings[binding.Namespace] = groupedBindings{
-						secretBindings:      sets.Set[string]{},
-						credentialsBindings: sets.Set[string]{},
-					}
-				}
-				bindings[binding.Namespace].secretBindings.Insert(binding.Name)
-			}
-		}
-	}
-
+	// Group the names of CredentialsBindings referencing the quota by namespace
+	bindings := map[string]sets.Set[string]{}
 	for _, binding := range allCredentialsBindings {
 		for _, quotaRef := range binding.Quotas {
 			if quota.Name == quotaRef.Name && quota.Namespace == quotaRef.Namespace {
 				if _, ok := bindings[binding.Namespace]; !ok {
-					bindings[binding.Namespace] = groupedBindings{
-						secretBindings:      sets.Set[string]{},
-						credentialsBindings: sets.Set[string]{},
-					}
+					bindings[binding.Namespace] = sets.Set[string]{}
 				}
-				bindings[binding.Namespace].credentialsBindings.Insert(binding.Name)
+				bindings[binding.Namespace].Insert(binding.Name)
 			}
 		}
 	}
@@ -379,9 +341,7 @@ func (q *QuotaValidator) findShootsReferQuota(quota gardencorev1beta1.Quota, sho
 				continue
 			}
 
-			refsQuotaViaSB := b.secretBindings.Has(ptr.Deref(s.Spec.SecretBindingName, ""))
-			refsQuotaViaCB := b.credentialsBindings.Has(ptr.Deref(s.Spec.CredentialsBindingName, ""))
-			if refsQuotaViaSB || refsQuotaViaCB {
+			if b.Has(ptr.Deref(s.Spec.CredentialsBindingName, "")) {
 				coreShoot := &core.Shoot{}
 				if err := gardencorev1beta1.Convert_v1beta1_Shoot_To_core_Shoot(s, coreShoot, nil); err != nil {
 					return nil, apierrors.NewInternalError(err)

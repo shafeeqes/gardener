@@ -58,7 +58,6 @@ var _ = Describe("ManagedSeed", func() {
 			seed                    *core.Seed
 			parentSeed              *gardencorev1beta1.Seed
 			credentialsBinding      *securityv1alpha1.CredentialsBinding
-			secretBinding           *gardencorev1beta1.SecretBinding
 			coreInformerFactory     gardencoreinformers.SharedInformerFactory
 			coreClient              *corefake.Clientset
 			seedManagementClient    *fakeseedmanagement.Clientset
@@ -148,16 +147,6 @@ var _ = Describe("ManagedSeed", func() {
 					Kind:       "Secret",
 					Name:       dnsSecretName,
 					Namespace:  namespace,
-				},
-			}
-			secretBinding = &gardencorev1beta1.SecretBinding{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      "sb",
-					Namespace: namespace,
-				},
-				SecretRef: corev1.SecretReference{
-					Name:      dnsSecretName,
-					Namespace: namespace,
 				},
 			}
 
@@ -429,45 +418,6 @@ var _ = Describe("ManagedSeed", func() {
 				gardenletConfig.SeedConfig.Spec = seedExternal.Spec
 
 				Expect(admissionHandler.Admit(ctx, getManagedSeedAttributes(managedSeed), nil)).To(Succeed())
-			})
-
-			It("should create the ManagedSeed and reuse the DNS secret referenced by the SecretBindingName of Shoot", func() {
-				Expect(kubeInformerFactory.Core().V1().Secrets().Informer().GetStore().Add(dnsSecret)).To(Succeed())
-				Expect(coreInformerFactory.Core().V1beta1().SecretBindings().Informer().GetStore().Add(secretBinding)).To(Succeed())
-
-				seedExternal.Spec.DNS.Provider = nil
-				shoot.Spec.DNS.Providers = []gardencorev1beta1.DNSProvider{
-					{
-						Primary: new(true),
-						Type:    new("type"),
-					},
-				}
-				shoot.Spec.SecretBindingName = new(secretBinding.Name)
-
-				gardenletConfig := managedSeed.Spec.Gardenlet.Config.(*gardenletconfigv1alpha1.GardenletConfiguration)
-				gardenletConfig.SeedConfig.Spec = seedExternal.Spec
-
-				err := admissionHandler.Admit(ctx, getManagedSeedAttributes(managedSeed), nil)
-				Expect(err).NotTo(HaveOccurred())
-
-				seedExternal.Spec.DNS.Provider = &gardencorev1beta1.SeedDNSProvider{
-					Type:           "type",
-					CredentialsRef: &corev1.ObjectReference{APIVersion: "v1", Kind: "Secret", Name: "bar", Namespace: "garden"},
-				}
-				Expect(managedSeed.Spec.Gardenlet).To(Equal(seedmanagement.GardenletConfig{
-					Config: &gardenletconfigv1alpha1.GardenletConfiguration{
-						TypeMeta: metav1.TypeMeta{
-							APIVersion: gardenletconfigv1alpha1.SchemeGroupVersion.String(),
-							Kind:       "GardenletConfiguration",
-						},
-						SeedConfig: &gardenletconfigv1alpha1.SeedConfig{
-							SeedTemplate: gardencorev1beta1.SeedTemplate{
-								ObjectMeta: seedExternal.ObjectMeta,
-								Spec:       seedExternal.Spec,
-							},
-						},
-					},
-				}))
 			})
 
 			It("should create the ManagedSeed and use secret referenced by the CredentialsBinding of the Shoot as DNS credentials", func() {
