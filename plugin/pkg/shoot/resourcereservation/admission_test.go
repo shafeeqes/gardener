@@ -93,7 +93,10 @@ var _ = Describe("resourcereservation", func() {
 					Name:      "test-shoot",
 				},
 				Spec: core.ShootSpec{
-					CloudProfileName: new("profile"),
+					CloudProfile: &core.CloudProfileReference{
+						Kind: "CloudProfile",
+						Name: "profile",
+					},
 					Provider: core.Provider{
 						Workers: workersBase,
 					},

@@ -145,7 +145,10 @@ var _ = Describe("Reconciler", func() {
 			shoot := &gardencorev1beta1.Shoot{
 				ObjectMeta: metav1.ObjectMeta{Name: "test-shoot", Namespace: "test-namespace"},
 				Spec: gardencorev1beta1.ShootSpec{
-					CloudProfileName: &cloudProfileName,
+					CloudProfile: &gardencorev1beta1.CloudProfileReference{
+						Kind: "CloudProfile",
+						Name: cloudProfileName,
+					},
 				},
 			}
 			Expect(fakeClient.Create(ctx, shoot)).To(Succeed())

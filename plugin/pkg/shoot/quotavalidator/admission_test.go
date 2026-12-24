@@ -204,7 +204,7 @@ var _ = Describe("quotavalidator", func() {
 					Name:      "test-shoot",
 				},
 				Spec: core.ShootSpec{
-					CloudProfileName:  new("profile"),
+					CloudProfile:      &core.CloudProfileReference{Kind: "CloudProfile", Name: "profile"},
 					SecretBindingName: new("test-binding"),
 					Provider: core.Provider{
 						Workers: workersBase,
@@ -221,7 +221,7 @@ var _ = Describe("quotavalidator", func() {
 					Name:      "test-shoot",
 				},
 				Spec: gardencorev1beta1.ShootSpec{
-					CloudProfileName:  new("profile"),
+					CloudProfile:      &gardencorev1beta1.CloudProfileReference{Kind: "CloudProfile", Name: "profile"},
 					SecretBindingName: new("test-binding"),
 					Provider: gardencorev1beta1.Provider{
 						Workers: []gardencorev1beta1.Worker{

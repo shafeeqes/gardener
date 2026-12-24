@@ -2695,7 +2695,10 @@ var _ = Describe("Shoot Maintenance", func() {
 					},
 				},
 				Spec: gardencorev1beta1.ShootSpec{
-					CloudProfileName: new("test-profile"),
+					CloudProfile: &gardencorev1beta1.CloudProfileReference{
+						Kind: "CloudProfile",
+						Name: "test-profile",
+					},
 					Kubernetes: gardencorev1beta1.Kubernetes{
 						Version: "1.30.0",
 					},

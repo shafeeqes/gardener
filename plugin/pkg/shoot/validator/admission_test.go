@@ -263,7 +263,10 @@ var _ = Describe("validator", func() {
 					Namespace: namespaceName,
 				},
 				Spec: core.ShootSpec{
-					CloudProfileName:       new("profile"),
+					CloudProfile: &core.CloudProfileReference{
+						Kind: "CloudProfile",
+						Name: "profile",
+					},
 					Region:                 "europe",
 					SecretBindingName:      new("my-secret"),
 					CredentialsBindingName: new("my-secret"),
@@ -860,7 +863,6 @@ var _ = Describe("validator", func() {
 					Expect(securityInformerFactory.Security().V1alpha1().CredentialsBindings().Informer().GetStore().Add(&credentialsBinding)).To(Succeed())
 
 					shoot.Spec.CloudProfile = nil
-					shoot.Spec.CloudProfileName = nil
 				})
 
 				It("should pass on update for a unchanged CloudProfile reference with CloudProfileName set accordingly", func() {
@@ -950,28 +952,6 @@ var _ = Describe("validator", func() {
 						Kind: "CloudProfile",
 						Name: "profile",
 					}
-					shoot.Spec.CloudProfile = &core.CloudProfileReference{
-						Kind: "NamespacedCloudProfile",
-						Name: "another-namespaced-profile",
-					}
-					attrs := admission.NewAttributesRecord(&shoot, oldShoot, core.Kind("Shoot").WithVersion("version"), shoot.Namespace, shoot.Name, core.Resource("shoots").WithVersion("version"), "", admission.Update, &metav1.UpdateOptions{}, false, userInfo)
-					err := admissionHandler.Validate(ctx, attrs, nil)
-
-					Expect(err).To(MatchError(ContainSubstring("cannot change from \"profile\" to \"another-namespaced-profile\" (root: \"another-root-profile\")")))
-				})
-
-				It("should fail validation on a change from a CloudProfileName to a NamespacedCloudProfile with forbidden parent", func() {
-					anotherCloudProfile := *cloudProfileBase.DeepCopy()
-					anotherCloudProfile.Name = "another-root-profile"
-					Expect(coreInformerFactory.Core().V1beta1().CloudProfiles().Informer().GetStore().Add(&anotherCloudProfile)).To(Succeed())
-
-					anotherNamespacedCloudProfile := *namespacedCloudProfileBase.DeepCopy()
-					anotherNamespacedCloudProfile.Name = "another-namespaced-profile"
-					anotherNamespacedCloudProfile.Spec.Parent.Name = "another-root-profile"
-					Expect(coreInformerFactory.Core().V1beta1().NamespacedCloudProfiles().Informer().GetStore().Add(&anotherNamespacedCloudProfile)).To(Succeed())
-
-					oldShoot := shoot.DeepCopy()
-					oldShoot.Spec.CloudProfileName = new("profile")
 					shoot.Spec.CloudProfile = &core.CloudProfileReference{
 						Kind: "NamespacedCloudProfile",
 						Name: "another-namespaced-profile",

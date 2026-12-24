@@ -153,10 +153,10 @@ var _ = Describe("Shoot Validation Tests", func() {
 					Namespace: shootNamespace,
 				},
 				Spec: core.ShootSpec{
-					CloudProfileName:  new("test-profile"),
-					Region:            region,
-					SecretBindingName: new("my-secret"),
-					Purpose:           &purpose,
+					CloudProfile:           &core.CloudProfileReference{Kind: "CloudProfile", Name: "test-profile"},
+					Region:                 region,
+					CredentialsBindingName: new("my-secret"),
+					Purpose:                &purpose,
 					DNS: &core.DNS{
 						Providers: []core.DNSProvider{
 							{

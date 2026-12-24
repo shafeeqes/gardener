@@ -42,10 +42,10 @@ var _ = Describe("Strategy", func() {
 					Namespace: "my-namespace",
 				},
 				Spec: core.ShootSpec{
-					CloudProfileName: new("aws-profile"),
-					Region:           "eu-west-1",
+					CloudProfile: &core.CloudProfileReference{Kind: "CloudProfile", Name: "aws-profile"},
+					Region:       "eu-west-1",
 					Kubernetes: core.Kubernetes{
-						Version: "1.31.2",
+						Version: "1.34.2",
 					},
 					Provider: core.Provider{
 						Type:    "provider",

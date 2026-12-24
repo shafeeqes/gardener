@@ -63,8 +63,8 @@ var _ = Describe("Bastion", func() {
 					UID:       "shoot-uid",
 				},
 				Spec: gardencorev1beta1.ShootSpec{
-					SeedName:         new(seedName),
-					CloudProfileName: new(cloudProfileName),
+					SeedName:     new(seedName),
+					CloudProfile: &gardencorev1beta1.CloudProfileReference{Kind: "CloudProfile", Name: cloudProfileName},
 					Provider: gardencorev1beta1.Provider{
 						Type: provider,
 						Workers: []gardencorev1beta1.Worker{

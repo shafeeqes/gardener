@@ -290,7 +290,7 @@ var _ = Describe("resourcereferencemanager", func() {
 					Finalizers: finalizers,
 				},
 				Spec: core.ShootSpec{
-					CloudProfileName:       &cloudProfileName,
+					CloudProfile:           &core.CloudProfileReference{Kind: "CloudProfile", Name: cloudProfileName},
 					SeedName:               &seedName,
 					SecretBindingName:      new(bindingName),
 					CredentialsBindingName: new(credentialsBindingName),
@@ -1485,7 +1485,7 @@ var _ = Describe("resourcereferencemanager", func() {
 
 				It("should reject because the referenced cloud profile does not exist (update)", func() {
 					oldShoot := coreShoot.DeepCopy()
-					oldShoot.Spec.CloudProfileName = new("")
+					oldShoot.Spec.CloudProfile = nil
 
 					attrs := admission.NewAttributesRecord(&coreShoot, oldShoot, core.Kind("Shoot").WithVersion("version"), coreShoot.Namespace, coreShoot.Name, core.Resource("shoots").WithVersion("version"), "", admission.Update, &metav1.UpdateOptions{}, false, defaultUserInfo)
 
@@ -2293,7 +2293,7 @@ var _ = Describe("resourcereferencemanager", func() {
 			shootOne := shoot.DeepCopy()
 			shootOne.Name = "shoot-One"
 			shootOne.Spec.Provider.Type = "aws"
-			shootOne.Spec.CloudProfileName = new("aws-profile")
+			shootOne.Spec.CloudProfile = &gardencorev1beta1.CloudProfileReference{Kind: "CloudProfile", Name: "aws-profile"}
 			shootOne.Spec.Kubernetes.Version = "1.24.2"
 
 			shootTwo := shootOne.DeepCopy()
@@ -2526,7 +2526,7 @@ var _ = Describe("resourcereferencemanager", func() {
 			shootOne := shoot.DeepCopy()
 			shootOne.Name = "shoot-One"
 			shootOne.Spec.Provider.Type = "aws"
-			shootOne.Spec.CloudProfileName = new("aws-profile")
+			shootOne.Spec.CloudProfile = &gardencorev1beta1.CloudProfileReference{Kind: "CloudProfile", Name: "aws-profile"}
 			shootOne.Spec.Provider.Workers = []gardencorev1beta1.Worker{
 				{
 					Name: "coreos-worker",

@@ -872,11 +872,7 @@ var _ = Describe("CloudProfile", func() {
 				Expect(shoot.Spec.CloudProfile.Kind).To(Equal("NamespacedCloudProfile"))
 			})
 
-			Describe("shoot k8s version >= v1.34: drop cloudProfileName on update, keep on create for further validation (leading to error)", func() {
-				BeforeEach(func() {
-					shoot.Spec.Kubernetes.Version = "v1.34.0"
-				})
-
+			Describe("drop cloudProfileName on update, keep on create for further validation (leading to error)", func() {
 				Describe("create", func() {
 					It("should keep cloudProfileName as the only value", func() {
 						shoot.Spec.CloudProfileName = new("profile")

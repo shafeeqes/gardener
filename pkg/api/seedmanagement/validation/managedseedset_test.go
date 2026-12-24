@@ -41,7 +41,10 @@ var _ = Describe("ManagedSeedSet Validation Tests", func() {
 				},
 			},
 			Spec: core.ShootSpec{
-				CloudProfileName: new("foo"),
+				CloudProfile: &core.CloudProfileReference{
+					Kind: "CloudProfile",
+					Name: "foo",
+				},
 				Kubernetes: core.Kubernetes{
 					Version: "1.18.14",
 				},
