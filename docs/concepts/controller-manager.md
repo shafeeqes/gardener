@@ -371,11 +371,9 @@ On a mismatch between the actual and the expected annotations, the reconciler wi
 ### [`SecretBinding` Controller](../../pkg/controllermanager/controller/secretbinding)
 
 `SecretBinding`s reference `Secret`s and `Quota`s.
-The controller adds finalizers to the referenced objects to ensure they don't get deleted while still being referenced.
-`Shoot`s can no longer reference `SecretBinding`s (the `.spec.secretBindingName` field is forbidden), hence the deletion of a `SecretBinding` is not blocked by `Shoot`s.
-
-Referenced `Secret`s will also be labeled with `provider.shoot.gardener.cloud/<type>=true`, where `<type>` is the value of the `.provider.type` of the `SecretBinding`.
-Also, all referenced `Secret`s, as well as `Quota`s, will be labeled with `reference.gardener.cloud/secretbinding=true` to allow for easily filtering for objects referenced by `SecretBinding`s.
+`Shoot`s can no longer reference `SecretBinding`s (the `.spec.secretBindingName` field is forbidden), hence the controller no longer protects the referenced objects.
+It only removes the finalizers and the `reference.gardener.cloud/secretbinding=true` label which were previously added to `SecretBinding`s and the referenced `Secret`s and `Quota`s.
+The controller will be removed in Gardener v1.158.
 
 ### [`Seed` Controller](../../pkg/controllermanager/controller/seed)
 

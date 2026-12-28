@@ -26,19 +26,30 @@ var _ = Describe("SecretBinding controller test", func() {
 	)
 
 	BeforeEach(func() {
+		name := testID + "-" + utils.ComputeSHA256Hex([]byte(testNamespace.Name + CurrentSpecReport().LeafNodeLocation.String()))[:8]
+
+		// Simulate objects which were previously reconciled by the SecretBinding controller.
 		secret = &corev1.Secret{
 			ObjectMeta: metav1.ObjectMeta{
-				Name:      testID + "-" + utils.ComputeSHA256Hex([]byte(testNamespace.Name + CurrentSpecReport().LeafNodeLocation.String()))[:8],
+				Name:      name,
 				Namespace: testNamespace.Name,
-				Labels:    map[string]string{testID: testRunID},
+				Labels: map[string]string{
+					testID: testRunID,
+					"provider.shoot.gardener.cloud/" + providerType: "true",
+					"reference.gardener.cloud/secretbinding":        "true",
+				},
+				Finalizers: []string{"gardener.cloud/secretbinding"},
 			},
 		}
 
 		quota = &gardencorev1beta1.Quota{
 			ObjectMeta: metav1.ObjectMeta{
-				Name:      testID + "-" + utils.ComputeSHA256Hex([]byte(testNamespace.Name + CurrentSpecReport().LeafNodeLocation.String()))[:8],
+				Name:      name,
 				Namespace: testNamespace.Name,
-				Labels:    map[string]string{testID: testRunID},
+				Labels: map[string]string{
+					testID:                                   testRunID,
+					"reference.gardener.cloud/secretbinding": "true",
+				},
 			},
 			Spec: gardencorev1beta1.QuotaSpec{
 				Scope: corev1.ObjectReference{
@@ -50,9 +61,10 @@ var _ = Describe("SecretBinding controller test", func() {
 
 		secretBinding = &gardencorev1beta1.SecretBinding{
 			ObjectMeta: metav1.ObjectMeta{
-				Name:      testID + "-" + utils.ComputeSHA256Hex([]byte(testNamespace.Name + CurrentSpecReport().LeafNodeLocation.String()))[:8],
-				Namespace: testNamespace.Name,
-				Labels:    map[string]string{testID: testRunID},
+				Name:       name,
+				Namespace:  testNamespace.Name,
+				Labels:     map[string]string{testID: testRunID},
+				Finalizers: []string{"gardener"},
 			},
 			Provider: &gardencorev1beta1.SecretBindingProvider{
 				Type: providerType,
@@ -66,7 +78,6 @@ var _ = Describe("SecretBinding controller test", func() {
 				Namespace: quota.Namespace,
 			}},
 		}
-
 	})
 
 	JustBeforeEach(func() {
@@ -103,105 +114,25 @@ var _ = Describe("SecretBinding controller test", func() {
 		})
 	})
 
-	Context("SecretBinding referencing Secret and Quota", func() {
-		It("should add the finalizer and release it on deletion", func() {
-			By("Ensure finalizer got added to SecretBinding")
-			Eventually(func(g Gomega) {
-				g.Expect(testClient.Get(ctx, client.ObjectKeyFromObject(secretBinding), secretBinding)).To(Succeed())
-				g.Expect(secretBinding.Finalizers).To(ConsistOf("gardener"))
-			}).Should(Succeed())
+	It("should remove the finalizers and labels from SecretBinding, Secret and Quota", func() {
+		By("Ensure finalizer got removed from SecretBinding")
+		Eventually(func(g Gomega) {
+			g.Expect(testClient.Get(ctx, client.ObjectKeyFromObject(secretBinding), secretBinding)).To(Succeed())
+			g.Expect(secretBinding.Finalizers).To(BeEmpty())
+		}).Should(Succeed())
 
-			By("Ensure finalizer and labels got added to Secret and Quota")
-			Eventually(func(g Gomega) {
-				g.Expect(testClient.Get(ctx, client.ObjectKeyFromObject(secret), secret)).To(Succeed())
-				g.Expect(secret.Finalizers).To(ConsistOf("gardener.cloud/secretbinding"))
-				g.Expect(secret.Labels).To(And(
-					HaveKeyWithValue("provider.shoot.gardener.cloud/"+providerType, "true"),
-					HaveKeyWithValue("reference.gardener.cloud/secretbinding", "true"),
-				))
-			}).Should(Succeed())
+		By("Ensure finalizer and label got removed from Secret")
+		Eventually(func(g Gomega) {
+			g.Expect(testClient.Get(ctx, client.ObjectKeyFromObject(secret), secret)).To(Succeed())
+			g.Expect(secret.Finalizers).To(BeEmpty())
+			g.Expect(secret.Labels).NotTo(HaveKey("reference.gardener.cloud/secretbinding"))
+			g.Expect(secret.Labels).To(HaveKeyWithValue("provider.shoot.gardener.cloud/"+providerType, "true"))
+		}).Should(Succeed())
 
-			Eventually(func(g Gomega) {
-				g.Expect(testClient.Get(ctx, client.ObjectKeyFromObject(quota), quota)).To(Succeed())
-				g.Expect(quota.Labels).To(HaveKeyWithValue("reference.gardener.cloud/secretbinding", "true"))
-			}).Should(Succeed())
-
-			By("Delete SecretBinding")
-			Expect(testClient.Delete(ctx, secretBinding)).To(Succeed())
-
-			By("Ensure SecretBinding is released")
-			Eventually(func() error {
-				return testClient.Get(ctx, client.ObjectKeyFromObject(secretBinding), secretBinding)
-			}).Should(BeNotFoundError())
-
-			By("Ensure finalizer and labels got removed from Secret and Quota")
-			Eventually(func(g Gomega) {
-				g.Expect(testClient.Get(ctx, client.ObjectKeyFromObject(secret), secret)).To(Succeed())
-				g.Expect(secret.Finalizers).NotTo(ContainElement("gardener.cloud/secretbinding"))
-				g.Expect(secret.Labels).NotTo(HaveKeyWithValue("reference.gardener.cloud/secretbinding", "true"))
-			}).Should(Succeed())
-
-			Eventually(func(g Gomega) {
-				g.Expect(testClient.Get(ctx, client.ObjectKeyFromObject(quota), quota)).To(Succeed())
-				g.Expect(quota.Labels).NotTo(HaveKeyWithValue("reference.gardener.cloud/secretbinding", "true"))
-			}).Should(Succeed())
-		})
-
-		It("should not remove finalizer and labels from Secret and Quota because other SecretBinding still references them", func() {
-			By("Ensure finalizer and labels got added to Secret and Quota")
-			Eventually(func(g Gomega) {
-				g.Expect(testClient.Get(ctx, client.ObjectKeyFromObject(secret), secret)).To(Succeed())
-				g.Expect(secret.Finalizers).To(ConsistOf("gardener.cloud/secretbinding"))
-				g.Expect(secret.Labels).To(And(
-					HaveKeyWithValue("provider.shoot.gardener.cloud/"+providerType, "true"),
-					HaveKeyWithValue("reference.gardener.cloud/secretbinding", "true"),
-				))
-			}).Should(Succeed())
-
-			Eventually(func(g Gomega) {
-				g.Expect(testClient.Get(ctx, client.ObjectKeyFromObject(quota), quota)).To(Succeed())
-				g.Expect(quota.Labels).To(HaveKeyWithValue("reference.gardener.cloud/secretbinding", "true"))
-			}).Should(Succeed())
-
-			By("Create second SecretBinding")
-			secretBinding2 := secretBinding.DeepCopy()
-			secretBinding2.ObjectMeta = metav1.ObjectMeta{
-				GenerateName: "secretbinding2-",
-				Namespace:    testNamespace.Name,
-			}
-			Expect(testClient.Create(ctx, secretBinding2)).To(Succeed())
-
-			By("Delete first SecretBinding")
-			Expect(testClient.Delete(ctx, secretBinding)).To(Succeed())
-
-			By("Ensure first SecretBinding is released")
-			Eventually(func() error {
-				return testClient.Get(ctx, client.ObjectKeyFromObject(secretBinding), secretBinding)
-			}).Should(BeNotFoundError())
-
-			By("Ensure finalizer and labels are still present on Secret and Quota")
-			Consistently(func(g Gomega) {
-				g.Expect(testClient.Get(ctx, client.ObjectKeyFromObject(secret), secret)).To(Succeed())
-				g.Expect(secret.Finalizers).To(ConsistOf("gardener.cloud/secretbinding"))
-				g.Expect(secret.Labels).To(And(
-					HaveKeyWithValue("provider.shoot.gardener.cloud/"+providerType, "true"),
-					HaveKeyWithValue("reference.gardener.cloud/secretbinding", "true"),
-				))
-			}).Should(Succeed())
-
-			Consistently(func(g Gomega) {
-				g.Expect(testClient.Get(ctx, client.ObjectKeyFromObject(quota), quota)).To(Succeed())
-				g.Expect(quota.Labels).To(HaveKeyWithValue("reference.gardener.cloud/secretbinding", "true"))
-			}).Should(Succeed())
-
-			By("Delete second SecretBinding")
-			Expect(testClient.Delete(ctx, secretBinding2)).To(Succeed())
-
-			By("Ensure second SecretBinding is released")
-			Eventually(func() error {
-				return testClient.Get(ctx, client.ObjectKeyFromObject(secretBinding2), secretBinding2)
-			}).Should(BeNotFoundError())
-		})
+		By("Ensure label got removed from Quota")
+		Eventually(func(g Gomega) {
+			g.Expect(testClient.Get(ctx, client.ObjectKeyFromObject(quota), quota)).To(Succeed())
+			g.Expect(quota.Labels).NotTo(HaveKey("reference.gardener.cloud/secretbinding"))
+		}).Should(Succeed())
 	})
-
 })

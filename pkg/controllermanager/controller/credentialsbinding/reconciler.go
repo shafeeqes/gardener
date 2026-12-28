@@ -90,15 +90,6 @@ func (r *Reconciler) reconcile(ctx context.Context, credentialsBinding *security
 		}
 	}
 
-	// TODO(dimityrmirchev): Remove the ExternalGardenerName finalizer handling in a future release
-	if controllerutil.ContainsFinalizer(credential, gardencorev1beta1.ExternalGardenerName) {
-		log.Info("Removing finalizer", "finalizer", gardencorev1beta1.ExternalGardenerName, kind, client.ObjectKeyFromObject(credential)) //nolint:logcheck
-		if err := controllerutils.RemoveFinalizers(ctx, r.Client, credential, gardencorev1beta1.ExternalGardenerName); err != nil {
-			r.Recorder.Eventf(credential, nil, corev1.EventTypeWarning, gardencorev1beta1.EventDeleteError, gardencorev1beta1.EventActionDelete, "failed to remove finalizer: %v", err)
-			return fmt.Errorf("could not remove finalizer from %s: %w", kind, err)
-		}
-	}
-
 	var (
 		providerTypeLabelKey = v1beta1constants.LabelShootProviderPrefix + credentialsBinding.Provider.Type
 
